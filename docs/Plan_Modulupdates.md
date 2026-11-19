@@ -112,9 +112,9 @@ jeweiligen Updatevorgang:
    - Bestehende und neue Oberflächentexte der überarbeiteten Seite gemäß
      Modulrichtlinien in `system/template/language/de.php` führen.
 5. **Dokumentation und Tests.**
-   -    Core-`README.md` ergänzt Einstellung und Bedienung, temporäre Freigabe,
-   ausdrückliche Projekt-Ausnahmen, bestehende Composer-Grenzen,
-   Packagist-Verzögerung und Tag-Beispiele
+   - Core-`README.md` ergänzt Einstellung und Bedienung, temporäre Freigabe,
+     ausdrückliche Projekt-Ausnahmen, bestehende Composer-Grenzen,
+     Packagist-Verzögerung und Tag-Beispiele
      `v0.1.0-beta.1`, `v0.1.0-RC1`, `v0.1.0`. Der vorhandene Core-`CHANGELOG`
      erhält den Eintrag unter der nächsten fortlaufenden Version.
    - `tests/ModuleListTest.php`, passende Einstellungs- und vorhandene
