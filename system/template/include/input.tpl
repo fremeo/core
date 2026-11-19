@@ -14,6 +14,11 @@
 				</div>
 				{/if}
 			</div>
+		{elseif $p.type == 'file' && $p.upload|default:''}
+			{* Formulargebundene Datei-Properties: Uploadname fuer $_FILES, Wert als registrierter Patternpfad. *}
+			<input type="hidden" data-file-value id="{md5($p.name)}" name="{$D.C.Security->registerSecurityD($p.name)|escape}" value="{$p.value}">
+			<input type="file" class="form-control" name="{$p.upload|escape}[]" multiple>
+			{if $p.value}<small class="d-block text-body-secondary text-break">{$p.value}</small>{/if}
 		{elseif $p.type == 'file'}
 			
 			<input type="hidden" id="input_{md5($p.name)}" class="form-control" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
@@ -469,6 +474,7 @@
 			<textarea id="{md5($p.name)}" ischanged="0" onmouseout="input_onmouseout(this);" onfocusout="input_onmouseout(this);" {if $p.maxlength}maxlength='{$p.maxlength}'{/if} placeholder="{$p.placeholder}" class="form-control" style="{$p.style}" name="{$D.C.Security->registerSecurityD($p.name)}">{$p.value}</textarea>
 		{elseif $p.type == 'wysiwyg'}
 		{*https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand*}
+			<div data-input-editor>
 			<div class="wysiwyg-toolbar" role="toolbar" aria-label="Textformatierung">
 				
 				<div class="btn-group Only4Editor {md5($p.name)}_Only4Editor">
@@ -529,15 +535,16 @@
 			</div>
 			<div class="resizable wysiwyg-content" style="padding:0px;margin:0px;height:100px;position:relative;{if $p.style}{$p.style}{/if}">
 				
-				<iframe style="min-height:100px;height:100%;display:;width:100%;overflow:auto;" width="100%" height="100%" scrolling="auto" id="{$p.name}edit" class="form-control code {md5($p.name)}_edit" onload="this.contentWindow.document.write('<body contenteditable onkeyup=&quot;parent.document.getElementById(\'{$p.name}\').value = this.innerHTML;&quot;>{str_replace(['"',"'","\r","\n"],['&quot;',"\\'",'\\r','\\n'],$p.value)}</body>');var colors = getComputedStyle(this);Object.assign(this.contentDocument.body.style, { backgroundColor: colors.backgroundColor, color: colors.color, colorScheme: colors.colorScheme, fontFamily: colors.fontFamily, fontSize: '14px' });"></iframe>
-				<textarea style="min-height:100px;width:100%;height:100%;display:none;" {if $p.maxlength}maxlength='{$p.maxlength}'{/if} class="form-control preview {md5($p.name)}_code" onkeyup="document.getElementById('{$p.name}edit').contentWindow.document.body.innerHTML = this.value;" id="{$p.name}"  name="{$p.name}">{$p.value}</textarea>
+				<iframe sandbox="allow-same-origin" style="min-height:100px;height:100%;display:;width:100%;overflow:auto;" width="100%" height="100%" scrolling="auto" id="{$p.name}edit" class="form-control code {md5($p.name)}_edit"></iframe>
+				<textarea ischanged="0" style="min-height:100px;width:100%;height:100%;display:none;" {if $p.maxlength}maxlength='{$p.maxlength}'{/if} class="form-control preview {md5($p.name)}_code" oninput="document.getElementById('{$p.name}edit').contentWindow.document.body.innerHTML = this.value;input_onmouseout(this);" id="{$p.name}" name="{$D.C.Security->registerSecurityD($p.name)|escape}">{$p.value}</textarea>
 
 			</div>
 			<script>
 				$( function() {
-					$( ".resizable" ).resizable({ minHeight: 100,minWidth: 150});
+					input_initialize(document);
 				} );
 			</script>
+			</div>
 		{elseif $p.type ==  'datetime'}
 				<input id="{md5($p.name)}" type="hidden" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
 				<input type="datetime-local" ischanged="0" 
@@ -545,7 +552,7 @@
 				onchange="document.getElementById('{md5($p.name)}').value = (this.value ? Date.parse(this.value)/ 1000 : '');{$p.onchange}"
 				onmouseout="input_onmouseout(this);" onfocusout="input_onmouseout(this);" class="form-control" style="text-align:right;" placeholder="{$p.placeholder}" value="{if $p.value}{date("Y-m-d\TH:i",(int)$p.value)}{/if}">
 		{elseif $p.type ==  'checkbox'}{*ToDo: Active Box muss gesetzt werden, auch nicht bewust ob 0/1 oder 1/-2 sein soll*}
-			<input id="{md5($p.name)}" type="hidden" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
+			<input id="{md5($p.name)}" ischanged="0" type="hidden" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
 				{if !$p.option}{$p.option = [0 => 1, 1 => 0 ]}{/if}
 			<input class="form-check-input" {if $p.title}title="{$p.title}"{/if} 
 			onclick="{if $p.option}document.getElementById('{md5($p.name)}').value = (this.checked)?'{$p.option[0]}':'{$p.option[1]}';{else}document.getElementById('id{md5($p.name)}ACTIVE').value = (this.checked)?1:-2;document.getElementById('{if $p.id}{$p.id}{else}checkbox_{md5($p.name)}{/if}').value = (this.checked)?1:0;{/if} 
@@ -651,7 +658,7 @@
 			// Alle anderen: value vs. defaultValue
 			unchanged = (el.value === el.defaultValue);
 		}
-		
+
 			if (unchanged) {
 				el.classList.remove("bg-warning-subtle", "border-warning");
 				el.setAttribute('ischanged', '0');
@@ -661,6 +668,33 @@
 				el.setAttribute('ischanged', '1');
 			}
 		}
+
+		window.input_initialize = function(root) {
+			root.querySelectorAll('[data-input-editor]').forEach(function(editor) {
+				if (editor.dataset.initialized) return;
+				editor.dataset.initialized = '1';
+				const source = editor.querySelector('textarea');
+				const frame = editor.querySelector('iframe');
+				const body = frame.contentDocument.body;
+				body.innerHTML = source.value;
+				body.contentEditable = 'true';
+				const sync = function() {
+					source.value = body.innerHTML;
+					input_onmouseout(source);
+					source.dispatchEvent(new Event('input', { bubbles: true }));
+				};
+				body.addEventListener('input', sync);
+				const colors = getComputedStyle(frame);
+				Object.assign(body.style, { backgroundColor: colors.backgroundColor, color: colors.color, colorScheme: colors.colorScheme, fontFamily: colors.fontFamily, fontSize: '14px' });
+				editor.querySelectorAll('.wysiwyg-toolbar button').forEach(function(button) {
+					button.addEventListener('mousedown', function(event) { event.preventDefault(); });
+					button.addEventListener('click', function() {
+						sync();
+					});
+				});
+			});
+			if (root.querySelector('[data-input-editor]')) $(root).find('.resizable').resizable({ minHeight: 100, minWidth: 150 });
+		};
 		
 		
 

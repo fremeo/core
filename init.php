@@ -43,8 +43,13 @@ if(is_file(__dir__ . '/system/default/default.pattern.php') ) {
 	$C['fremeo/core']['CData']->registerPattern($Pattern);
 }
 
- #Todo: Problem: wenn unter einstellugnen diese Einstellung geändert wird, dann wird dies nach zweitem reload erst wirksam.
-$C['Security']->SecurityActive = $C['Setting']->get('fremeo/core','security_enable_hash_input_names')?true:false;
+// Vor dem Modulscan kennt Setting den Pfad zur Core-Standardkonfiguration noch nicht.
+$hashInputNames = $C['Setting']->get('fremeo/core', 'security_enable_hash_input_names');
+if ($hashInputNames === null) {
+	$hashInputNames = (static fn () => include __DIR__ . '/system/default/default.config.php')()['SETTING']['security_enable_hash_input_names']['Value'];
+}
+$C['Security']->SecurityActive = (bool)$hashInputNames;
+unset($hashInputNames);
 if ($C['Security']->SecurityActive) {
 	$SD = $_REQUEST['SD'] ?? []; // security Data array	
 	$D = $C['Security']->resolveSecureData($SD);

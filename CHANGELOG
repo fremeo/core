@@ -1,5 +1,19 @@
 # Changelog
-#0.0.10 (unveroeffentlicht)
+#0.0.11
+~ Changelog-Regeln: Aenderungen unter der naechsten Version nach dem letzten GitHub-Tag ohne Zusatz erfassen.
+~ WYSIWYG vereinheitlicht: urspruengliche Werkzeugleiste mit registrierten Feldnamen, Aenderungserkennung und dynamischer Initialisierung; separate input_editor.tpl entfernt.
+! Urspruenglicher WYSIWYG isoliert Artikel-HTML mit sandbox="allow-same-origin"; Eingabesynchronisierung erfolgt ausserhalb des gesperrten Iframe-Skriptkontexts.
+! Feldnamen-Security nutzt vor dem Modulscan den Core-Standardwert, wenn kein Datenbank-Override vorhanden ist; aktivierte Hashung bleibt auch fuer Suche und Einstellungen wirksam.
+~ Richtlinien: bestehende Funktionen und Schutzmechanismen erhalten, Konflikte vorab abstimmen; keine JavaScript-Umgehung registrierter Security-Feldnamen.
+~ Bibliothekserweiterungen bei Modulaenderungen nur nach begruendeter Rueckfrage und ausdruecklicher Zustimmung; keine auf einzelne Module zugeschnittenen Erweiterungen.
+! Unveraenderte Checkbox-Werte werden wie andere input-Felder beim Submit unterdrueckt; das versteckte Wertefeld startet mit ischanged=0.
+~ Richtlinien praezisiert: einfache CData-Speicheraktionen direkt mit set_object($D), keine ungefragten Validierungsschleifen, throw-Pruefungen, Uploadwege oder Layout-Umbauten.
++ Optionale formulargebundene Datei-Felder mit upload und dynamisch initialisierbare WYSIWYG-Felder mit editor=1 in input.tpl; registrierte Pattern-Namen, Sandbox und HTML-Quelltextansicht, bestehende Eingabemodi unveraendert.
+~ Entwicklungsrichtlinien zu CData, Loeschmarkern und Sprachvariablen mit dem aktuellen Stand abgeglichen.
+~ Standardfenster bietet Aktionsbereiche in der Reihenfolge OK, Abbrechen, Uebernehmen.
++ Wiederverwendbares verschiebbares Admin-Fenster unter system/template/include/window.tpl.
+~ Entwicklungsregeln zur umgesetzten CData-Umwandlung fuer checkbox und bool aktualisiert.
+~ Entwicklungsregeln fuer direkte Datenbaeume, bestehende Filterstrukturen und Checkbox-Typpruefung vereinfacht.
 ~ Pattern-Dateistruktur als verbindliche Modulregel dokumentiert: eigene Definitionen in system/default/default.pattern.php, isoliert laden und moduleigen registrieren; globale Patterns getrennt halten.
 ~ Sprachvariablen als Entwicklungsregel dokumentiert: neue Oberflaechentexte direkt in die Modul-de.php, bestehende Texte bei Seitenueberarbeitung portieren und vor Veroeffentlichung sinngemaess in en.php ergaenzen.
 + LanguageVariable mit Modul-/Template-Vererbung, Datenbank-Overrides und automatischer Erfassung fehlender Schluessel; DE vorerst feste Ausgabe-/Ersatzsprache, zunaechst nur Login umgestellt.
@@ -13,6 +27,8 @@
 ! Upload-Fortschritt und Fehler je Bildfeld statt am ersten Queue-Feld darstellen; Startbild separat beim Formularrequest bestaetigen, leere Felder ohne Fortschrittsanzeige, mehrere Warteschlangen mit eigenen Zaehlern und erhaltenem Wiederholungsstand.
 ! Bild-Upload-Warteschlange markiert nur ihre Bildfelder, nicht das gesamte Formular: Startbild und andere normale Datei-Uploads werden wieder mit dem ersten Formularrequest gespeichert statt faelschlich einzeln als Album-Bilder gesendet.
 + Dateien per Drag & Drop auf Bildfelder uebernehmen; gleiche Aenderungsereignisse, Mengenpruefung und Speicherung wie bei der weiterhin verfuegbaren Dateiauswahl per Klick.
+
+#0.0.10
 ! Composer-Klasse und PHAR aus dem Core entfernt: optionale Paketverwaltung ausschliesslich aus dem Loader-Setup ausserhalb von vendor, ohne Laufzeitkopien.
 + PackageManager liest installierte Pakete auch ohne Setup; Composer-Aktionen bei fehlendem Setup sichtbar deaktiviert und serverseitig gesperrt, Website, Suche und Modulstatus bleiben nutzbar.
 ! Regressionstests fuer fehlendes Setup und Paketupdates, die die alte mitgelieferte PHAR entfernen, mit und ohne CLI-Prozess.

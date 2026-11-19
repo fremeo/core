@@ -13,6 +13,7 @@
 	],
 	"head_js": [
 		"vendor/jquery/3.7.1/jquery.min.js",
+		"vendor/jquery-ui/1.14.2/jquery-ui.min.js",
 		"vendor/jquery-md5/1.2.1/jquery.md5.js",
 		"vendor/datatables/1.10.16/datatables.min.js",
 		"vendor/chart.js/3.7.1/chart.min.js",

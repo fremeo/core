@@ -1,8 +1,8 @@
 # Konzept: Sprachvariablen, Smarty und ICU
 
-Status: Grundlage implementiert; als erste Seite verwendet ausschliesslich
-`system/template/index__login.tpl` die neue Uebersetzung. Weitere bestehende
-Seiten werden bei ihrer naechsten Ueberarbeitung schrittweise umgestellt.
+Status: Grundlage implementiert; neben dem Login verwenden inzwischen weitere
+Seiten die Uebersetzung. Bestehende Seiten werden bei ihrer naechsten
+Ueberarbeitung schrittweise umgestellt.
 Aktuelle Sprache und Ersatzsprache sind vorerst
 fest `DE`; eine spaetere Benutzerauswahl ist noch nicht angebunden.
 
