@@ -1,6 +1,76 @@
 # Plan: Update-Level und erneute Updatesuche
 
-## Ziel und Entscheidungen
+## Umsetzungsstand
+
+Der Button „Nach Updates suchen“ ist unabhaengig vom Update-Level umgesetzt:
+Er ruft Paketdaten ohne vorherigen Cachezugriff ab und ersetzt erfolgreiche
+Ergebnisse. Bei fehlenden Versionsdaten bleibt der bisherige Cacheeintrag
+erhalten.
+
+Die Umsetzung der Stable-/RC-/Beta-Updatekanaele wurde wegen der unten
+beschriebenen Composer-Probleme vorerst zurueckgestellt. Es wurde keine
+produktive Composer-Anbindung oder Auswahl fuer Updatekanaele umgesetzt.
+Vor einer Fortsetzung muss der Loesungsweg erneut besprochen und sicher
+nachgewiesen werden.
+
+## Letzter diskutierter Ansatz
+
+Statt einer globalen Auswahl wurde zuletzt eine dauerhaft gespeicherte
+Auswahl je Modul vorgeschlagen: `Stable`, `Stable + RC` oder
+`Stable + RC + Beta`. Dafuer kann das bereits vorhandene Pattern-Feld
+`MODULE.UpdateChannel` verwendet werden; ein leerer Wert bedeutet `Stable`.
+So sollen insbesondere einzelne Module in Testsystemen gezielt auf
+Vorabversionen aktualisiert werden koennen, ohne die `composer.json` zu
+aendern. Composer-Versionsgrenzen und Abhaengigkeiten bleiben bindend.
+
+Die Auswahl wurde noch nicht umgesetzt. Zuvor war ausserdem vereinbart, dass
+Bibliotheken weiterhin stabil bleiben und bei Stable gewaehlte Module nicht
+ueber Abhaengigkeiten auf Beta oder RC wechseln sollen. Eine ausdrueckliche
+Beta-Freigabe im Hauptprojekt sollte diese Einschraenkung nicht aufheben.
+Wie sich diese Regeln mit der modulspezifischen Auswahl und allen
+Updateaktionen sicher durchsetzen lassen, ist noch offen.
+
+## Ergebnisse der Composer-Pruefung
+
+Die folgenden Ergebnisse stammen aus isolierten lokalen Composer-Tests, nicht
+aus einem produktiven Update. Plugins und Scripts sowie beide produktiven
+Ausfuehrungswege wurden dabei nicht vollstaendig geprueft.
+
+- Eine globale Beta-Freigabe kann auch bisher stabile Module und neue
+  Bibliotheken als Beta installieren. Sie allein erfuellt die gewuenschte
+  Trennung deshalb nicht.
+- Eine temporaere paketbezogene Freigabe wie `--with paket:*@beta` wurde
+  fuer ein direktes und ein indirektes Paket beruecksichtigt, ohne die
+  `composer.json` zu aendern. Sie ist jedoch keine allgemeine harte
+  Stabilitaetssperre: Im Test wurde trotz `@RC` eine Beta installiert, wenn
+  diese im Hauptprojekt ausdruecklich freigegeben war.
+- `prefer-stable: true` kann ein aelteres stabiles Release gegenueber einer
+  neueren Beta oder einem RC bevorzugen. Eine konkrete Beta-Vorgabe wurde im
+  Test installiert; welche konkrete Version mit allen Abhaengigkeiten
+  kompatibel ist, muss Composer weiterhin entscheiden.
+- Bei installierter Beta fuehrte ein Update nach Stable im Test zu einem
+  Downgrade. Eine temporaere Untergrenze der installierten Version verhinderte
+  das fuer dieses Paket; eine abhaengige Bibliothek konnte dennoch ein
+  Downgrade erhalten. Bei inkompatiblen Vorgaben kann das Update scheitern.
+- Die temporaere Freigabe liess die `composer.json` unveraendert, wurde im
+  Test aber in den Stabilitaetsflags der `composer.lock` festgehalten. Ein
+  frueherer In-Process-Prototyp schrieb zudem geaenderte Mindeststabilitaet
+  und `prefer-stable` in die Lock-Datei und verursachte bei einem
+  Inline-Alias einen Updatefehler, der ohne Prototyp nicht auftrat.
+- Einzel-, Sammel- und globale Updates, neu hinzukommende Abhaengigkeiten,
+  bestehende Projektfreigaben, Lock-Metadaten und der Erhalt von Composer-
+  Sicherheitsfiltern, Plugins, Scripts und bestehenden Sperren muessen vor
+  einer Umsetzung zusammenhaengend geklaert und getestet werden.
+
+## Frueherer Planungsstand: globale Auswahl
+
+Der folgende Abschnitt dokumentiert die fruehere Planung, ist aber keine
+freigegebene aktuelle Umsetzungsanweisung. Insbesondere wurden die globale
+Auswahl und die Ausnahme fuer ausdrueckliche Beta-Freigaben spaeter durch die
+oben beschriebenen Anforderungen ersetzt. Die weitere Umsetzung ist
+zurueckgestellt.
+
+### Frueheres Ziel und Entscheidungen
 
 Die Modulliste erhält rechts neben den Tabs eine Auswahl für das Update-Level
 und unten die Aktion „Nach Updates suchen“. Zusätzlich wird unter
@@ -45,7 +115,7 @@ jeweiligen Updatevorgang:
   neuere Vorabversion tatsächlich installiert werden kann, ohne die
   Projektkonfiguration dauerhaft zu verändern.
 
-## Aufgaben
+### Frueher geplante Aufgaben
 
 1. **Composer-Verhalten mit lokalen Testpaketen prüfen und anbinden.**
    - Für Einzel-, Sammel- und „Alle aktualisieren“-Aktionen prüfen, wie die
@@ -92,9 +162,9 @@ jeweiligen Updatevorgang:
      berücksichtigen. Erkennbar machen, dass eine auf Packagist gefundene
      Version nicht zwangsläufig von Composer installiert werden kann.
    - Den vorhandenen `Package`-Cache so verwenden, dass die Level keine
-     fremden Ergebnisse übernehmen. Der neue Suchknopf invalidiert nur den
-     dafür vorhandenen Paket-Cache und lädt die Liste für das gewählte
-     Level erneut; sonstige Modul-, Daten- und Store-Caches bleiben erhalten.
+     fremden Ergebnisse übernehmen. Der Suchknopf ruft die Paketdaten ohne
+     vorherigen Cachezugriff neu ab und ersetzt erfolgreiche Einträge;
+     sonstige Modul-, Daten- und Store-Caches bleiben erhalten.
      Netzfehler dürfen nicht als erfolgreiche aktuelle Suche ausgegeben werden.
    - Packagist übernimmt Git-Tags zeitversetzt; der Knopf erzwingt keine
      Synchronisierung von GitHub zu Packagist und löscht nicht pauschal den
@@ -131,7 +201,7 @@ jeweiligen Updatevorgang:
      Browserdarstellung, Sicherheit der Feldnamen und schmale/übliche
      Desktopbreiten prüfen, soweit die Umgebung es erlaubt.
 
-## Technische Hinweise
+### Technische Hinweise
 
 - Die bestehende Liste liest `repo.packagist.org` und wählt bisher den
   ersten Eintrag; ihre Paketdaten werden unter dem Tag `Package` gespeichert.
@@ -141,15 +211,22 @@ jeweiligen Updatevorgang:
   weiter. Die konkrete Abdeckung aller betroffenen Pakete und Updatewege
   sowie das Zusammenspiel mit `prefer-stable` und Downgrade-Schutz sind noch
   zu prüfen. `--with` ist keine pauschale globale Mindeststabilitätsoption.
+- Ein isolierter Test mit `1.1.0-beta1` im Lockfile und projektweit `stable`
+  zeigte bei einem gewöhnlichen Update ein Downgrade auf `1.0.0`. Ein
+  In-Process-Prototyp behielt die installierte Beta bei und wählte nach
+  Freigabe den neueren RC. Er ist noch keine Umsetzung: insbesondere
+  Abhängigkeiten, Projekt-Ausnahmen, der CLI-Ausführungsweg und der Erhalt der
+  bestehenden Composer-Schutzmechanismen müssen weiterhin geprüft werden.
 - Die projektweite `minimum-stability` und paketbezogene Freigaben werden vom
   Hauptprojekt bestimmt. Eine `minimum-stability` in einem abhängigen Modul
   setzt nicht diejenige des Hauptprojekts; dessen Versionsanforderungen gelten
-  aber weiterhin. Beispielsweise erfüllt `0.0.12-beta1` eine Untergrenze
-  `>=0.0.12` nicht, da die Vorabversion vor `0.0.12` liegt.
+  aber weiterhin. Composer interpretiert die Untergrenze `>=0.0.12`
+  standardmäßig einschließlich `0.0.12-beta1`, sofern diese Stabilität
+  freigegeben ist. Mit `>=0.0.12-stable` wird dagegen mindestens das finale
+  Release verlangt.
 - Der vorhandene Composer erkennt auch `v0.1.0b`, `v0.1.0beta` und
   `v0.1.0rc1`; die ausgeschriebenen, getrennten Tag-Beispiele sind besser
   lesbar und entsprechen der Standardkonvention.
-- Die lokale PHP-CLI meldete beim Online-Aufruf eine fehlende
-  OpenSSL-Erweiterung. Lokale isolierte Composer-Tests sollen diese
-  Einschränkung umgehen, ohne TLS-Schutz abzuschalten; nicht mögliche
-  Online-Prüfungen werden ausdrücklich benannt.
+- Die lokale PHP-CLI lädt OpenSSL und ZIP nicht standardmäßig. Für Tests
+  wurden beide Erweiterungen temporär aktiviert, ohne TLS abzuschalten;
+  nicht mögliche Online-Prüfungen werden ausdrücklich benannt.

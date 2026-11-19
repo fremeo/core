@@ -1,5 +1,9 @@
 # Changelog
 #0.0.11
+~ Englische Sprachtexte fuer die vorhandenen Core-Sprachvariablen zur Veroeffentlichung ergaenzt.
+~ Update-Plan: Composer-Probleme und die vorerst zurueckgestellte Umsetzung der Updatekanaele dokumentiert.
++ Modulliste: „Nach Updates suchen“ ruft Paketdaten erneut ab und aktualisiert vorhandene Cacheeintraege.
+~ Composer-Versionstests fuer Beta-/RC-Tags und Versionsgrenzen ergaenzt; Plan zur Bedeutung von Vorabversionen bei Untergrenzen korrigiert.
 ~ Changelog-Regeln: Aenderungen unter der naechsten Version nach dem letzten GitHub-Tag ohne Zusatz erfassen.
 ~ WYSIWYG vereinheitlicht: urspruengliche Werkzeugleiste mit registrierten Feldnamen, Aenderungserkennung und dynamischer Initialisierung; separate input_editor.tpl entfernt.
 ! Urspruenglicher WYSIWYG isoliert Artikel-HTML mit sandbox="allow-same-origin"; Eingabesynchronisierung erfolgt ausserhalb des gesperrten Iframe-Skriptkontexts.

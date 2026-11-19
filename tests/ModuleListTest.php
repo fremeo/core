@@ -140,6 +140,67 @@ class ModuleListTest extends TestCase {
 		$this->assertSame([], $this->states());
 	}
 
+	public function testUpdateSearchRefreshesPackageCacheWithoutReadingOrFlushingIt(): void {
+		$cache = new class(['DB' => ['FILENAME' => "{$this->tmp}/packages.db"]]) extends \phploader\CCache {
+			public array $reads = [];
+			public array $flushes = [];
+			function get_cache($id) {
+				$this->reads[] = $id;
+				return parent::get_cache($id);
+			}
+			function flush($filter = null) {
+				$this->flushes[] = $filter;
+				parent::flush($filter);
+			}
+		};
+		foreach ($this->C['Composer']->getInstalledPackages() as $id => $package) {
+			$cache->set_cache([$id => ['Tag' => 'Package', 'Data' => serialize($package)]]);
+		}
+		$cache->set_cache(['store' => ['Tag' => 'Packagist', 'Data' => 'unveraendert']]);
+		$this->C->set('CCache', $cache);
+		$packagist = new class {
+			public array $calls = [];
+			function getProject($id) {
+				$this->calls[] = $id;
+				return ['versions' => [], 'version_latest' => $id === 'fremeo/frontend' ? null : '2.0',
+					'description' => 'aktuell', 'url' => '', 'type' => ''];
+			}
+		};
+		$this->C->set('Packagist', $packagist);
+		$this->C['Composer']->available = false;
+		$this->page(['ACTION' => 'search-updates'], 'GET');
+		$this->assertSame([], $packagist->calls);
+		$cache->reads = [];
+
+		$data = $this->page(['ACTION' => 'search-updates']);
+		$this->assertSame(array_keys($this->modules), $packagist->calls);
+		$this->assertSame([], $cache->reads);
+		$this->assertSame([], $cache->flushes);
+		$this->assertSame([], $this->C['Composer']->commands);
+		$this->assertSame(['fremeo/frontend'], $data['R']['UpdateSearchUnavailable']);
+		$this->assertSame('2.0', $data['R']['Module']['D']['fremeo/shop']['version_latest']);
+		$this->assertSame('2.0', unserialize($cache->get_cache('fremeo/shop')['fremeo/shop']['Data'])['version_latest']);
+		$this->assertSame('1.0', unserialize($cache->get_cache('fremeo/frontend')['fremeo/frontend']['Data'])['version_latest']);
+		$this->assertSame('unveraendert', $cache->get_cache('store')['store']['Data']);
+		$this->assertSame([], $this->states());
+		unset($this->C['CCache']);
+	}
+
+	public function testUpdateSearchReportsCacheWriteFailure(): void {
+		$this->C->set('CCache', new class {
+			function set_cache($data) { return false; }
+		});
+		$this->C->set('Packagist', new class {
+			function getProject($id) {
+				return ['versions' => [], 'version_latest' => '2.0', 'description' => '', 'url' => '', 'type' => ''];
+			}
+		});
+		$data = $this->page(['ACTION' => 'search-updates']);
+		$this->assertSame(array_keys($this->modules), $data['R']['UpdateSearchCacheFailed']);
+		$this->assertSame('2.0', $data['R']['Module']['D']['fremeo/shop']['version_latest']);
+		$this->assertSame([], $this->C['Composer']->commands);
+	}
+
 	public function testClearCacheOnlyRemovesSelectedModuleFolders(): void {
 		if (!defined('PROJECT_ROOT')) define('PROJECT_ROOT', dirname(__DIR__, 5) . '/');
 		$fs = new Filesystem();
@@ -222,10 +283,16 @@ class ModuleListTest extends TestCase {
 	public function testTemplateRendersTabsSelectionAndExternalFooterControls(): void {
 		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
 		$smarty = new \Smarty();
+		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
+		$texts = require __DIR__ . '/../system/template/language/de.php';
+		$plugin = new \Smarty_I18n('de', static fn ($key) => $texts['admin__module_list'][$key]);
+		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
 		$data = $this->page([], 'GET');
 		$data['R']['ComposerOutput'] = ['success' => true, 'output' => 'Modulstatus gespeichert.'];
+		$data['R']['UpdateSearchUnavailable'] = ['fremeo/frontend'];
+		$data['R']['UpdateSearchCacheFailed'] = ['fremeo/shop'];
 		$smarty->assign('D', $data);
 		$tpl = __DIR__ . '/../system/template/';
 		$html = $smarty->fetch("extends:{$tpl}index__index.tpl|{$tpl}index__admin.tpl|{$tpl}admin__module.list.tpl|{$tpl}include/input.tpl");
@@ -255,13 +322,17 @@ class ModuleListTest extends TestCase {
 		$this->assertStringNotContainsString('disabled value="uninstall"', $html);
 		$this->assertStringContainsString('form="modForm" class="btn btn-primary btn-sm">Speichern', $html);
 		$this->assertStringContainsString('>Abbrechen</a>', $html);
+		$this->assertStringContainsString("onclick=\"modAction('search-updates','')\">Nach Updates suchen</button>", $html);
+		$this->assertStringContainsString('Keine aktuellen Versionsdaten verfuegbar; der bestehende Cache bleibt erhalten: fremeo/frontend', $html);
+		$this->assertStringContainsString('Die aktuellen Daten konnten nicht im Cache gespeichert werden: fremeo/shop', $html);
 		$this->assertStringNotContainsString('sticky-bottom', $html);
 		$this->C['Composer']->available = false;
 		$smarty->assign('D', $this->page([], 'GET'));
 		$html = $smarty->fetch("extends:{$tpl}index__index.tpl|{$tpl}index__admin.tpl|{$tpl}admin__module.list.tpl|{$tpl}include/input.tpl");
 		$this->assertStringContainsString('Paketverwaltung nicht verfuegbar', $html);
+		$this->assertStringContainsString("onclick=\"modAction('search-updates','')\">Nach Updates suchen</button>", $html);
 		$this->assertStringContainsString('<fieldset disabled>', $html);
-		$this->assertStringContainsString('disabled onclick="modAction(\'update-all\'', $html);
+		$this->assertStringContainsString('disabled data-confirm="Alle Pakete aktualisieren?" onclick="modAction(\'update-all\'', $html);
 		$this->assertStringNotContainsString('value="uninstall">', $html);
 		$this->assertStringNotContainsString('value="update">', $html);
 		$this->assertStringContainsString('value="activate">Aktivieren', $html);

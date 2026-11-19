@@ -1,9 +1,15 @@
 {block name="inner_body"}
-	{if !$D.R.ComposerAvailable}<div class="alert alert-warning">Paketverwaltung nicht verfuegbar: setup/Composer.php oder setup/composer.phar fehlt oder ist nicht lesbar.</div>{/if}
+	{if !$D.R.ComposerAvailable}<div class="alert alert-warning">{i18n key="module_unavailable"}</div>{/if}
 
 	<form method="post" id="modForm">
 		<input type="hidden" name="R[ACTION]" value='save'>
 		<input type="hidden" name="R[Module][Id]" value=''>
+		{if $D.R.UpdateSearchUnavailable|default:[]}
+			<div class="alert alert-warning">{i18n key="module_update_search_unavailable"} {implode(', ', $D.R.UpdateSearchUnavailable)|escape}</div>
+		{/if}
+		{if $D.R.UpdateSearchCacheFailed|default:[]}
+			<div class="alert alert-warning">{i18n key="module_update_search_cache_failed"} {implode(', ', $D.R.UpdateSearchCacheFailed)|escape}</div>
+		{/if}
 		{if $D.R.ComposerOutput|default:null}
 			<div class="alert {if $D.R.ComposerOutput.success}alert-success{else}alert-danger{/if}">
 				<pre class="mb-0" style="white-space:pre-wrap;">{$D.R.ComposerOutput.output|escape}</pre>
@@ -11,7 +17,7 @@
 		{/if}
 		<ul class="nav nav-tabs" role="tablist">
 			{foreach $D.R.ModuleTabs as $tabId => $tab}
-				<li class="nav-item" role="presentation"><button class="nav-link{if $tabId == 'active'} active{/if}" id="modules-{$tabId}-tab" data-bs-toggle="tab" data-bs-target="#modules-{$tabId}" type="button" role="tab" aria-controls="modules-{$tabId}" aria-selected="{if $tabId == 'active'}true{else}false{/if}">{$tab.Label|escape} <span class="badge text-bg-secondary">{count($tab.Items)}</span></button></li>
+				<li class="nav-item" role="presentation"><button class="nav-link{if $tabId == 'active'} active{/if}" id="modules-{$tabId}-tab" data-bs-toggle="tab" data-bs-target="#modules-{$tabId}" type="button" role="tab" aria-controls="modules-{$tabId}" aria-selected="{if $tabId == 'active'}true{else}false{/if}">{if $tabId == 'active'}{i18n key="module_tab_active"}{elseif $tabId == 'inactive'}{i18n key="module_tab_inactive"}{else}{i18n key="module_tab_libraries"}{/if} <span class="badge text-bg-secondary">{count($tab.Items)}</span></button></li>
 			{/foreach}
 		</ul>
 		<div class="tab-content">
@@ -22,10 +28,10 @@
 		<table class="table table-hover align-middle">
 			<thead class="sticky-top bg-body-tertiary">
 				<tr>
-				<th></th><th>Module</th><th style="width: 60%">Beschreibung</th>
-				<th class="text-center">Module</th>
-				<th class="text-center">Cache</th>
-				<th class="text-center">Data</th>
+				<th></th><th>{i18n key="module_heading_module"}</th><th style="width: 60%">{i18n key="module_heading_description"}</th>
+				<th class="text-center">{i18n key="module_heading_module"}</th>
+				<th class="text-center">{i18n key="module_heading_cache"}</th>
+				<th class="text-center">{i18n key="module_heading_data"}</th>
 				</tr>
 			</thead>
           	<tbody>
@@ -43,14 +49,15 @@
 				{else}
 						{$MOD.type}
 				{/if}
-			| Version {$MOD.version|escape} {if $MOD.version != $MOD.version_latest} <b>neu {$MOD.version_latest|escape}</b>{/if} {if $MOD.url|default:''}| By <a class="pkg-link" target="_blank" rel="noopener noreferrer" href="{$MOD.url|escape}">{$_MOD[0]|escape}</a>{/if} | <a class="pkg-link" target="_blank" rel="noopener noreferrer" href="https://packagist.org/packages/{$kMOD|escape}">Details</a>
+			| {i18n key="module_version"} {$MOD.version|escape} {if $MOD.version != $MOD.version_latest} <b>{i18n key="module_new_version"} {$MOD.version_latest|escape}</b>{/if} {if $MOD.url|default:''}| {i18n key="module_by"} <a class="pkg-link" target="_blank" rel="noopener noreferrer" href="{$MOD.url|escape}">{$_MOD[0]|escape}</a>{/if} | <a class="pkg-link" target="_blank" rel="noopener noreferrer" href="https://packagist.org/packages/{$kMOD|escape}">{i18n key="module_details"}</a>
 				{*if $MOD.url} | <a class="pkg-link" target="_blank" href="{$MOD.url}">repo</a>{/if*}
 				{*if $MOD.require}<br>Require: {foreach from=$MOD.require key="kR" item="R"}{$kR}:{$R}{/foreach}{/if*}
 					{if in_array($MOD.type, ['core','module','template'])}
 					<fieldset{if !$D.R.ComposerAvailable} disabled{/if}>
-						{if $MOD.version != $MOD.version_latest}<button type="button" class="btn btn-primary btn-sm" onclick="modAction('update-module','{$kMOD|escape:'javascript'}')">Update</button>{/if}
-						<button type="button" class="btn btn-primary btn-sm" onclick="modAction('reinstall-module','{$kMOD|escape:'javascript'}','{$kMOD|escape:'javascript'} neu installieren?')">Reinstall</button>
-						{if $MOD.type != 'core'}<button type="button" class="btn btn-danger btn-sm" onclick="modAction('uninstall-module','{$kMOD|escape:'javascript'}','{$kMOD|escape:'javascript'} wirklich deinstallieren?')">Uninstall</button>{/if}
+						{if $MOD.version != $MOD.version_latest}<button type="button" class="btn btn-primary btn-sm" onclick="modAction('update-module','{$kMOD|escape:'javascript'}')">{i18n key="module_update"}</button>{/if}
+						{capture assign=confirmReinstall}{i18n key="module_reinstall_confirm" values=['name' => $kMOD]}{/capture}
+						<button type="button" class="btn btn-primary btn-sm" data-confirm="{$confirmReinstall|escape}" onclick="modAction('reinstall-module','{$kMOD|escape:'javascript'}',this.dataset.confirm)">{i18n key="module_reinstall"}</button>
+						{if $MOD.type != 'core'}{capture assign=confirmUninstall}{i18n key="module_uninstall_confirm" values=['name' => $kMOD]}{/capture}<button type="button" class="btn btn-danger btn-sm" data-confirm="{$confirmUninstall|escape}" onclick="modAction('uninstall-module','{$kMOD|escape:'javascript'}',this.dataset.confirm)">{i18n key="module_uninstall"}</button>{/if}
 					</fieldset>
 					{/if}
 				</td>
@@ -62,7 +69,7 @@
 				<td class="text-end">{round($MOD.size_data/1024/1024, 2)} MB</td>
 				</tr>
 				{foreachelse}
-				<tr><td colspan="6" class="text-body-secondary">Keine Pakete in diesem Bereich.</td></tr>
+				<tr><td colspan="6" class="text-body-secondary">{i18n key="module_empty"}</td></tr>
 				{/foreach}
 			</tbody>
 			<tfoot>
@@ -96,20 +103,29 @@
 {block name="inner_footer"}
 	<div class="bg-body-tertiary border-top p-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
 		<div class="d-flex flex-wrap gap-2">
-			<button type="submit" form="modForm" class="btn btn-primary btn-sm">Speichern</button>
-			<a class="btn btn-outline-secondary btn-sm" href="?R[Page]=admin__module.list&amp;R[ModuleId]=fremeo/core">Abbrechen</a>
+			<button type="submit" form="modForm" class="btn btn-primary btn-sm">{i18n key="module_save"}</button>
+			<a class="btn btn-outline-secondary btn-sm" href="?R[Page]=admin__module.list&amp;R[ModuleId]=fremeo/core">{i18n key="module_cancel"}</a>
 		</div>
 		<div class="d-flex flex-wrap align-items-center gap-2">
 			<div>
+				{capture assign=labelActivate}{i18n key="module_activate"}{/capture}
+				{capture assign=labelDeactivate}{i18n key="module_deactivate"}{/capture}
+				{capture assign=labelClearCache}{i18n key="module_clear_cache"}{/capture}
+				{capture assign=labelUpdate}{i18n key="module_update"}{/capture}
+				{capture assign=labelReinstall}{i18n key="module_reinstall"}{/capture}
+				{capture assign=labelUninstall}{i18n key="module_uninstall"}{/capture}
 				{if $D.R.ComposerAvailable}
-					{input p=['type' => 'select', 'name' => 'D[_MODULE_ACTION]', 'form' => 'modForm', 'value' => '', 'option' => ['activate|Aktivieren', 'deactivate|Deaktivieren', 'clear-cache|Cache leeren', 'update|Update', 'reinstall|Reinstall', 'uninstall|Uninstall']]}
+					{input p=['type' => 'select', 'name' => 'D[_MODULE_ACTION]', 'form' => 'modForm', 'value' => '', 'option' => ["activate|{$labelActivate}", "deactivate|{$labelDeactivate}", "clear-cache|{$labelClearCache}", "update|{$labelUpdate}", "reinstall|{$labelReinstall}", "uninstall|{$labelUninstall}"]]}
 				{else}
-					{input p=['type' => 'select', 'name' => 'D[_MODULE_ACTION]', 'form' => 'modForm', 'value' => '', 'option' => ['activate|Aktivieren', 'deactivate|Deaktivieren', 'clear-cache|Cache leeren']]}
+					{input p=['type' => 'select', 'name' => 'D[_MODULE_ACTION]', 'form' => 'modForm', 'value' => '', 'option' => ["activate|{$labelActivate}", "deactivate|{$labelDeactivate}", "clear-cache|{$labelClearCache}"]]}
 				{/if}
 			</div>
-			<a class="btn btn-outline-primary btn-sm" href="admin/module.store">Neues Modul</a>
-			<button type="button" class="btn btn-outline-primary btn-sm"{if !$D.R.ComposerAvailable} disabled{/if} onclick="modAction('update-all','','Alle Pakete aktualisieren?')">Alle aktualisieren</button>
-			<button type="button" class="btn btn-outline-secondary btn-sm" title="Wird nach Installation und Update automatisch ausgefuehrt" onclick="modAction('migration-run','')">Migrationen ausfuehren</button>
+			<a class="btn btn-outline-primary btn-sm" href="admin/module.store">{i18n key="module_new"}</a>
+			<button type="button" class="btn btn-outline-primary btn-sm" onclick="modAction('search-updates','')">{i18n key="module_update_search"}</button>
+			{capture assign=confirmUpdateAll}{i18n key="module_update_all_confirm"}{/capture}
+			<button type="button" class="btn btn-outline-primary btn-sm"{if !$D.R.ComposerAvailable} disabled{/if} data-confirm="{$confirmUpdateAll|escape}" onclick="modAction('update-all','',this.dataset.confirm)">{i18n key="module_update_all"}</button>
+			{capture assign=migrationTitle}{i18n key="module_migration_title"}{/capture}
+			<button type="button" class="btn btn-outline-secondary btn-sm" title="{$migrationTitle|escape}" onclick="modAction('migration-run','')">{i18n key="module_migration_run"}</button>
 		</div>
 	</div>
 {/block}

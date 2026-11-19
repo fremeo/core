@@ -45,5 +45,7 @@ return [
 ],*/
 	'MODULE' => [ # Module management
 		'Active'		=> ['Type' => 'checkbox'],
+		'UpdateChannel'	=> ['Type' => 'text'], #stabel, beta oder rc
+
 	],
 ];

@@ -130,7 +130,7 @@ $folderSize = function(string $dir): int {
 
 foreach( $D['R']['Module']['D'] AS $kMOD => $MOD) {
 	
-	$cache = $C['CCache']->get_cache($kMOD);//Todo: Cache in Packagist Klasse übertragen.
+	$cache = $_action === 'search-updates' ? [] : $C['CCache']->get_cache($kMOD);//Todo: Cache in Packagist Klasse übertragen.
 	if($cache) {
 		$D['R']['Module']['D'][$kMOD] = unserialize($cache[$kMOD]['Data']);
 	}
@@ -152,7 +152,11 @@ foreach( $D['R']['Module']['D'] AS $kMOD => $MOD) {
 		$D['R']['Module']['D'][$kMOD]['size_cache'] = $folderSize("data_c/".str_replace("/", "~", $kMOD));
 		$D['R']['Module']['D'][$kMOD]['size_data'] = $folderSize("data/".str_replace("/", "~", $kMOD));
 		
-		$C['CCache']->set_cache([ $kMOD => [ 'Tag' => 'Package', 'Data' =>  serialize($D['R']['Module']['D'][$kMOD]) ] ]);
+		if ($_action === 'search-updates' && $package['version_latest'] === null) {
+			$R['UpdateSearchUnavailable'][] = $kMOD;
+		} elseif (!$C['CCache']->set_cache([ $kMOD => [ 'Tag' => 'Package', 'Data' =>  serialize($D['R']['Module']['D'][$kMOD]) ] ]) && $_action === 'search-updates') {
+			$R['UpdateSearchCacheFailed'][] = $kMOD;
+		}
 	}
 	
 }

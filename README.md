@@ -22,6 +22,7 @@ Flexible Verwaltung einzelner Softwaremodule ermöglicht eine einfache Erweiteru
 
 #### Updates und Wiederherstellung
 
+- „Nach Updates suchen“ ruft die Paketdaten erneut von Packagist ab und ersetzt die entsprechenden zwischengespeicherten Daten. Fehlende Versionsdaten werden angezeigt und ueberschreiben den bisherigen Eintrag nicht. Neue Git-Tags erscheinen erst, nachdem Packagist sie uebernommen hat.
 - Der Modul-Store fuegt ausgewaehlte Pakete dem Hauptprojekt mit `*` hinzu. Die angezeigte neueste Version wird nicht festgeschrieben; konkrete installierte Versionen stehen in `composer.lock`, Kompatibilitaetsgrenzen in den Modulmanifesten. Bestehende feste Root-Constraints werden nicht automatisch geaendert.
 - „Alle aktualisieren“ fuehrt `composer update` aus. Einzel- und Sammelaktionen nutzen ebenfalls Composer; es gibt keine vorgelagerte eigene Loeschroutine.
 - Composer-Klasse und PHAR liegen ausschliesslich im Loader unter `setup/Composer.php` und `setup/composer.phar`, ausserhalb von `vendor`. Der Core-Dienst `PackageManager` liest installierte Pakete selbst und delegiert Schreibaktionen an diese optionale Setup-Klasse. Es gibt keine Core-Kopie und keine Laufzeitkopien mehr.
