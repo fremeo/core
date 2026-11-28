@@ -1,4 +1,5 @@
 {block name="page"}
+{if !$D.R.WorkspaceFragment|default:false}
 <!DOCTYPE html>
 <html lang="de" data-bs-theme="{$D.R.Theme.ColorScheme|default:'light'|escape}"{if ($D.R.Theme.Branch|default:'') == 'frontend'} data-builder-language="{$D.R.Frontend.language|default:'EN'|escape}"{/if}>
 	<head>
@@ -27,7 +28,9 @@
 		{/block}
 	</head>
 	<body data-layout="{$D.R.Theme.Branch|default:''|escape}">
+{/if}
 		{block name="body"}{/block}
+{if !$D.R.WorkspaceFragment|default:false}
 		{block name="body_scripts"}
 			{foreach from=$D.R.Theme.Assets.body_js|default:[] item=asset}
 				<script src="{$asset.Url|escape}"></script>
@@ -36,4 +39,5 @@
 		{block name="body_end"}{/block}
 	</body>
 </html>
+{/if}
 {/block}

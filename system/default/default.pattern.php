@@ -18,6 +18,7 @@ return [
 	],
     'USER' => [
 			'Active'		=> ['Type' => 'checkbox'],
+			'Undeletable'		=> ['Type' => 'checkbox'], # löschbar bzw. markieren dass der datensatz nicht löschbar ist
 			'Name'			=> ['Type' => 'text'],
 			'Mail'			=> ['Type' => 'text'],
 			'Password'		=> ['Type' => 'text'],
@@ -32,6 +33,7 @@ return [
 	],
 	'USER_GROUP' => [ #Rechteverwaltung
 				'Active'		=> ['Type' => 'checkbox'],
+				'Undeletable'		=> ['Type' => 'checkbox'], # löschbar bzw. markieren dass der datensatz nicht löschbar ist
 				'Name'			=> ['Type' => 'text'],
 				'D' => [
 					'PAGE' => [#Rechteverwaltung je Seite
@@ -45,7 +47,7 @@ return [
 ],*/
 	'MODULE' => [ # Module management
 		'Active'		=> ['Type' => 'checkbox'],
-		'UpdateChannel'	=> ['Type' => 'text'], #stabel, beta oder rc
+		#'UpdateChannel'	=> ['Type' => 'text'], #stabel, beta oder rc
 
 	],
 ];

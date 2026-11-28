@@ -40,8 +40,7 @@
 				<h2 class="login-title">{i18n key="login_title"}</h2>
 
 				<form method="post">
-					<input type="hidden" name="D[PAGE]" value="login">
-					<input type="hidden" name="D[ACTION]" value="login">
+					<input type="hidden" name="R[ACTION]" value="login">
 					<input type="hidden" name="R[Return][Page]" value="{$D.R.Return.Page|escape}">
 					<input type="hidden" name="R[Return][ModuleId]" value="{$D.R.Return.ModuleId|escape}">
 

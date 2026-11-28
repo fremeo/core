@@ -1,6 +1,46 @@
 <?php
 return [
+	'admin__user_group' => [
+		'group_new' => 'New group',
+		'group_id' => 'Group ID (optional)',
+		'group_rights' => 'Page permissions',
+		'group_delete' => 'Delete group',
+		'group_delete_confirm' => 'Delete this group? Deletion takes effect when you save.',
+		'group_id_duplicate' => 'This group ID already exists.',
+		'group_id_invalid' => 'Group IDs may only contain letters, digits, periods, underscores and hyphens.',
+	],
+	'admin__user' => [
+		'user_new' => 'New user',
+		'user_id' => 'ID',
+		'user_active' => 'Active',
+		'user_name' => 'Name',
+		'user_mail' => 'Email',
+		'user_groups' => 'Groups',
+		'user_password' => 'Password',
+		'user_field' => 'Field',
+		'user_value' => 'Value',
+		'user_delete' => 'Delete user',
+		'user_delete_confirm' => 'Delete this user? Deletion takes effect when you save.',
+		'user_save' => 'Save',
+		'user_cancel' => 'Cancel',
+		'user_count' => 'Count: {count}',
+	],
+	'admin_actions' => [
+		'admin_action_ok' => 'OK',
+		'admin_action_cancel' => 'Cancel',
+		'admin_action_error' => 'Saving failed. Please try again.',
+		'admin_load_error' => 'Loading failed. Please try again.',
+	],
+	'tree' => [
+		'tree_expand' => 'Expand',
+		'tree_collapse' => 'Collapse',
+		'tree_menu' => 'Menu',
+	],
+	'contextmenu' => [
+		'contextmenu_open' => 'Open menu',
+	],
 	'input' => [
+		'input_image_remove_pending' => 'Remove from selection',
 		'input_editor_undo' => 'Undo',
 		'input_editor_redo' => 'Redo',
 		'input_editor_bold' => 'Bold',

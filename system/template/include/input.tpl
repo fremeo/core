@@ -116,6 +116,7 @@
 				sortable   1 = per Drag&Drop sortierbar                      deletable  1 = Papierkorb unten rechts am Bild
 				max        maximale Anzahl Bilder (ohne max: unbegrenzt)    upload     Feldname für neue Dateien, z.B. "images" (=> $_FILES['images']); aktiviert die "+"-Kachel
 				accept     Dateityp der Auswahl (Standard image/*)          size       Kachelgröße in px (Standard 64)
+				preview    1 = lokale Miniaturen; deletable/sortable gelten auch fuer neue Dateien
 				mainname   Feldname für die gewählte Datei-ID (hidden). Bei max=1 ist das Einzelbild-Feld für ein Feld wie "FileId": Papierkorb leert den Wert,
 				             ein neu hochgeladenes Bild (upload) setzt der Server. Bei max>1 aktiviert mainname zusätzlich den Stern (Titelbild) je Kachel.
 				main       aktuelle Datei-ID
@@ -153,6 +154,16 @@
 					</div>
 				{/foreach}
 				{if $p.upload}
+					{if $p.preview}
+						<template data-image-previews data-size="{$size|escape}">
+							<div class="img-pending position-relative border border-primary rounded overflow-hidden" style="width:{$size}px;height:{$size}px;{if $p.sortable}cursor:move;{/if}"{if $p.sortable} draggable="true"{/if}>
+								<img class="w-100 h-100 object-fit-cover" width="{$size}" height="{$size}" draggable="false" alt="">
+								{if $p.deletable}
+									<button type="button" class="img-pending-del btn btn-danger position-absolute bottom-0 end-0 p-0 lh-1 rounded-0 rounded-top-start" style="width:22px;height:22px;" title="{i18n key='input_image_remove_pending'}" aria-label="{i18n key='input_image_remove_pending'}"><i class="fa-solid fa-trash-can" style="font-size:11px;"></i></button>
+								{/if}
+							</div>
+						</template>
+					{/if}
 					<label for="img_file_{$h}" class="img-add btn btn-outline-secondary position-relative d-flex align-items-center justify-content-center p-0{if $p.max && $count >= $p.max} d-none{/if}" style="width:{$size}px;height:{$size}px;border-style:dashed;" title="Bilder hinzufügen">
 						<i class="fa-solid fa-plus"></i>
 							<span class="img-progress small" role="status" hidden></span>
@@ -164,205 +175,6 @@
 				{if $p.mainname}<input type="hidden" class="img-mainval" name="{$D.C.Security->registerSecurityD($p.mainname|escape)}" value="{$p.main|escape}">{/if}
 			</div>
 			<div class="form-text"><span class="img-n">{$count}</span>{if $p.max} / {$p.max}{/if} Bilder{if $p.help} &ndash; {$p.help}{/if}</div>
-			{literal}
-			<script>
-			function initImageFileDrop(widget) {
-				widget.querySelectorAll('.img-add, .img-tile').forEach(function(zone) {
-				function highlight(active) {
-					zone.classList.toggle('bg-warning-subtle', active);
-				}
-				zone.addEventListener('dragover', function(event) {
-					if (!Array.from(event.dataTransfer.types).includes('Files')) return;
-					event.preventDefault();
-					var input = widget.querySelector('.img-file');
-					if (!input || input.disabled) {
-						highlight(false);
-						event.dataTransfer.dropEffect = 'none';
-						return;
-					}
-					highlight(true);
-					event.dataTransfer.dropEffect = 'copy';
-				});
-				zone.addEventListener('dragleave', function(event) {
-					if (!event.relatedTarget || !zone.contains(event.relatedTarget)) highlight(false);
-				});
-				zone.addEventListener('dragend', function() { highlight(false); });
-				zone.addEventListener('drop', function(event) {
-					highlight(false);
-					if (!Array.from(event.dataTransfer.types).includes('Files')) return;
-					event.preventDefault();
-					var input = widget.querySelector('.img-file');
-					if (!input || input.disabled) return;
-					var transfer = new DataTransfer();
-					Array.from(event.dataTransfer.files).forEach(function(file) { transfer.items.add(file); });
-					input.files = transfer.files;
-					input.dispatchEvent(new Event('change', { bubbles: true }));
-				});
-				});
-			}
-			function initImageUploadQueue(widget) {
-				var form = widget.closest('form');
-				if (!form || form.dataset.imageQueueInitialized) return;
-				form.dataset.imageQueueInitialized = '1';
-				var groups = [], pending = [], done = 0, running = false, started = false, active = null;
-				function progress() {
-					groups.forEach(function(group) {
-						var selected = group.files.length > 0;
-						group.status.hidden = !selected;
-						group.bar.hidden = !selected;
-						if (!selected) return;
-						group.status.textContent = group.done + '/' + group.files.length;
-						group.bar.value = group.done / group.files.length * 100;
-						group.plus.hidden = true;
-						group.badge.classList.add('d-none');
-					});
-				}
-				function leaving(event) { event.preventDefault(); event.returnValue = ''; }
-				form.addEventListener('submit', async function(event) {
-					event.preventDefault();
-					event.stopImmediatePropagation();
-					if (running) return;
-					if (!started) {
-						groups = Array.from(form.querySelectorAll('.img-input')).filter(function(field) {
-							return field.querySelector('.img-file');
-						}).map(function(field) {
-							var input = field.querySelector('.img-file'), errorText = field.imageUploadError;
-							if (!errorText) {
-								errorText = document.createElement('div');
-								errorText.className = 'img-upload-error small text-danger';
-								errorText.setAttribute('role', 'alert');
-								field.nextElementSibling.after(errorText);
-								field.imageUploadError = errorText;
-							}
-							return { input: input, files: input.disabled ? [] : Array.from(input.files), done: 0,
-								queued: field.dataset.uploadQueue === '1', errorText: errorText,
-								status: field.querySelector('.img-progress'), bar: field.querySelector('.img-progressbar'),
-								plus: field.querySelector('.img-add > i'), badge: field.querySelector('.img-addcount') };
-						});
-						pending = groups.filter(function(group) { return group.queued; }).flatMap(function(group) {
-							return group.files.map(function(file) { return { name: group.input.name, file: file, group: group }; });
-						});
-						done = 0;
-					}
-					groups.forEach(function(group) { group.errorText.hidden = true; });
-					progress();
-					running = true;
-					window.addEventListener('beforeunload', leaving);
-					var controls = Array.from(form.elements), disabled = controls.map(function(input) { return input.disabled; });
-					var body = new FormData(form);
-					controls.forEach(function(input) { input.disabled = true; });
-					var url = new URL(form.action, location.href);
-					url.searchParams.set('R[UploadQueue]', '1');
-					async function send(data, count) {
-						data.set('R[UploadToken]', widget.dataset.uploadToken);
-						var response = await fetch(url.href, { method: 'POST', credentials: 'same-origin', body: data });
-						if (response.redirected) throw new Error('Anmeldung abgelaufen. Seite neu laden.');
-						var result;
-						try { result = await response.json(); }
-						catch (error) { throw new Error('Keine gueltige Upload-Antwort (HTTP ' + response.status + '). Serverlimit oder Anmeldung pruefen.'); }
-						if (!response.ok || result.saved !== true || result.received !== count) throw new Error(result.error || 'Upload wurde nicht vollstaendig bestaetigt.');
-						if (result.info) window.alert(result.info);
-					}
-					try {
-						if (!started) {
-							active = groups.find(function(group) { return !group.queued && group.files.length; }) || groups[0];
-							form.querySelectorAll('[data-upload-queue] input[type="file"]').forEach(function(input) { body.delete(input.name); });
-							await send(body, 0);
-							groups.forEach(function(group) { if (!group.queued) group.done = group.files.length; });
-							progress();
-							started = true;
-						}
-						while (done < pending.length) {
-							var entry = pending[done], data = new FormData();
-							active = entry.group;
-							data.set('R[ACTION]', 'save');
-							data.set('R[UploadOnly]', '1');
-							data.set('R[FileModified]', JSON.stringify({ [entry.file.name.toLowerCase()]: entry.file.lastModified }));
-							data.append(entry.name, entry.file);
-							await send(data, 1);
-							done++;
-							entry.group.done++;
-							progress();
-						}
-						window.removeEventListener('beforeunload', leaving);
-						location.assign(form.action);
-					} catch (error) {
-						active.errorText.hidden = false;
-						active.errorText.textContent = 'Upload gestoppt' + (started && pending[done] ? ' bei ' + pending[done].file.name : '') + ': ' + error.message
-							+ ' (' + active.done + ' / ' + active.files.length + ' hochgeladen). Speichern versucht den verbleibenden Upload erneut.';
-						console.error('Bilder-Upload:', error);
-					} finally {
-						running = false;
-						controls.forEach(function(input, index) {
-							input.disabled = disabled[index] || started && input.type !== 'submit';
-						});
-						if (!started) window.removeEventListener('beforeunload', leaving);
-					}
-				}, true);
-			}
-			$(function() {
-				$('.img-input').each(function() {
-					if (this.dataset.init) return;
-					this.dataset.init = 1;
-					initImageFileDrop(this);
-					if (this.dataset.uploadQueue === '1') initImageUploadQueue(this);
-					var $w = $(this), max = parseInt(this.dataset.max) || 0, drag = null;
-					var tiles = function() { return $w.children('.img-tile:not(.d-none)'); };
-					var refresh = function() {
-						var n = tiles().length;
-						tiles().each(function(i) { $(this).find('.img-sort').val(i); });
-						$w.find('.img-add').toggleClass('d-none', max > 0 && n >= max);
-						$w.find('.img-file').prop('multiple', !max || max - n > 1);
-						$w.next('.form-text').find('.img-n').text(n);
-					};
-					$w.on('click', '.img-del', function() {
-						var t = $(this).closest('.img-tile'), m = $w.find('.img-mainval');
-						t.find('.img-delflag').prop('disabled', false);
-						t.addClass('d-none');
-						if (m.val() == t.data('fid')) {
-							m.val('');
-							$w.find('.img-main i').removeClass('fa-solid text-warning').addClass('fa-regular text-white');
-						}
-						refresh();
-					});
-					$w.on('click', '.img-main', function() {
-						$w.find('.img-mainval').val($(this).closest('.img-tile').data('fid'));
-						$w.find('.img-main i').removeClass('fa-solid text-warning').addClass('fa-regular text-white');
-						$(this).find('i').removeClass('fa-regular text-white').addClass('fa-solid text-warning');
-					});
-					$w.on('change', '.img-file', function() {
-						var k = this.files.length, n = tiles().length;
-						if (max && n + k > max) {
-							alert('Maximal ' + max + ' Bilder erlaubt (noch ' + (max - n) + ' frei).');
-							this.value = '';
-							k = 0;
-						}
-						$w.find('.img-addcount').text(k).toggleClass('d-none', !k);
-					});
-					// Sortierung per Drag&Drop
-					$w.on('dragstart', '.img-tile', function(e) {
-						drag = this;
-						e.originalEvent.dataTransfer.effectAllowed = 'move';
-						e.originalEvent.dataTransfer.setData('text/plain', '');
-						$(this).addClass('opacity-50');
-					});
-					$w.on('dragover', function(e) { if (drag) e.preventDefault(); });
-					$w.on('dragover', '.img-tile', function(e) {
-						if (!drag || drag === this) return;
-						e.preventDefault();
-						var r = this.getBoundingClientRect();
-						if (e.originalEvent.clientX - r.left > r.width / 2) $(this).after(drag); else $(this).before(drag);
-					});
-					$w.on('dragend', '.img-tile', function() {
-						$(this).removeClass('opacity-50');
-						drag = null;
-						refresh();
-					});
-					refresh();
-				});
-			});
-			</script>
-			{/literal}
 		{elseif $p.type == 'radio'}
 		<section class="section-preview">
 			{foreach name=nVAL from=$p.option key="kVAL" item="VAL"}
@@ -642,20 +454,254 @@
 	{if !$smarty.capture.js_input_initialized}
 		{capture name="js_input_initialized"}1{/capture}
 		<script>
+		{literal}
+		function initImageFileDrop(widget) {
+			widget.querySelectorAll('.img-add, .img-tile').forEach(function(zone) {
+			function highlight(active) {
+				zone.classList.toggle('bg-warning-subtle', active);
+			}
+			zone.addEventListener('dragover', function(event) {
+				if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+				event.preventDefault();
+				var input = widget.querySelector('.img-file');
+				if (!input || input.disabled) {
+					highlight(false);
+					event.dataTransfer.dropEffect = 'none';
+					return;
+				}
+				highlight(true);
+				event.dataTransfer.dropEffect = 'copy';
+			});
+			zone.addEventListener('dragleave', function(event) {
+				if (!event.relatedTarget || !zone.contains(event.relatedTarget)) highlight(false);
+			});
+			zone.addEventListener('dragend', function() { highlight(false); });
+			zone.addEventListener('drop', function(event) {
+				highlight(false);
+				if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+				event.preventDefault();
+				var input = widget.querySelector('.img-file');
+				if (!input || input.disabled) return;
+				var transfer = new DataTransfer();
+				Array.from(event.dataTransfer.files).forEach(function(file) { transfer.items.add(file); });
+				input.files = transfer.files;
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			});
+			});
+		}
+		function initImageUploadQueue(widget) {
+			var form = widget.closest('form');
+			if (!form || form.dataset.imageQueueInitialized) return;
+			form.dataset.imageQueueInitialized = '1';
+			var groups = [], pending = [], done = 0, running = false, started = false, active = null;
+			function progress() {
+				groups.forEach(function(group) {
+					var selected = group.files.length > 0;
+					group.status.hidden = !selected;
+					group.bar.hidden = !selected;
+					if (!selected) return;
+					group.status.textContent = group.done + '/' + group.files.length;
+					group.bar.value = group.done / group.files.length * 100;
+					group.plus.hidden = true;
+					group.badge.classList.add('d-none');
+				});
+			}
+			function leaving(event) { event.preventDefault(); event.returnValue = ''; }
+			form.addEventListener('submit', async function(event) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				if (running) return;
+				if (!started) {
+					groups = Array.from(form.querySelectorAll('.img-input')).filter(function(field) {
+						return field.querySelector('.img-file');
+					}).map(function(field) {
+						var input = field.querySelector('.img-file'), errorText = field.imageUploadError;
+						if (!errorText) {
+							errorText = document.createElement('div');
+							errorText.className = 'img-upload-error small text-danger';
+							errorText.setAttribute('role', 'alert');
+							field.nextElementSibling.after(errorText);
+							field.imageUploadError = errorText;
+						}
+						return { input: input, files: input.disabled ? [] : Array.from(input.files), done: 0,
+							queued: field.dataset.uploadQueue === '1', errorText: errorText,
+							status: field.querySelector('.img-progress'), bar: field.querySelector('.img-progressbar'),
+							plus: field.querySelector('.img-add > i'), badge: field.querySelector('.img-addcount') };
+					});
+					pending = groups.filter(function(group) { return group.queued; }).flatMap(function(group) {
+						return group.files.map(function(file) { return { name: group.input.name, file: file, group: group }; });
+					});
+					done = 0;
+				}
+				groups.forEach(function(group) { group.errorText.hidden = true; });
+				progress();
+				running = true;
+				window.addEventListener('beforeunload', leaving);
+				var controls = Array.from(form.elements), disabled = controls.map(function(input) { return input.disabled; });
+				var body = new FormData(form);
+				controls.forEach(function(input) { input.disabled = true; });
+				var url = new URL(form.action, location.href);
+				url.searchParams.set('R[UploadQueue]', '1');
+				async function send(data, count) {
+					data.set('R[UploadToken]', widget.dataset.uploadToken);
+					var response = await fetch(url.href, { method: 'POST', credentials: 'same-origin', body: data });
+					if (response.redirected) throw new Error('Anmeldung abgelaufen. Seite neu laden.');
+					var result;
+					try { result = await response.json(); }
+					catch (error) { throw new Error('Keine gueltige Upload-Antwort (HTTP ' + response.status + '). Serverlimit oder Anmeldung pruefen.'); }
+					if (!response.ok || result.saved !== true || result.received !== count) throw new Error(result.error || 'Upload wurde nicht vollstaendig bestaetigt.');
+					if (result.info) window.alert(result.info);
+				}
+				try {
+					if (!started) {
+						active = groups.find(function(group) { return !group.queued && group.files.length; }) || groups[0];
+						form.querySelectorAll('[data-upload-queue] input[type="file"]').forEach(function(input) { body.delete(input.name); });
+						await send(body, 0);
+						groups.forEach(function(group) { if (!group.queued) group.done = group.files.length; });
+						progress();
+						started = true;
+					}
+					while (done < pending.length) {
+						var entry = pending[done], data = new FormData();
+						active = entry.group;
+						data.set('R[ACTION]', 'save');
+						data.set('R[UploadOnly]', '1');
+						data.set('R[FileModified]', JSON.stringify({ [entry.file.name.toLowerCase()]: entry.file.lastModified }));
+						data.append(entry.name, entry.file);
+						await send(data, 1);
+						done++;
+						entry.group.done++;
+						progress();
+					}
+					window.removeEventListener('beforeunload', leaving);
+					location.assign(form.action);
+				} catch (error) {
+					active.errorText.hidden = false;
+					active.errorText.textContent = 'Upload gestoppt' + (started && pending[done] ? ' bei ' + pending[done].file.name : '') + ': ' + error.message
+						+ ' (' + active.done + ' / ' + active.files.length + ' hochgeladen). Speichern versucht den verbleibenden Upload erneut.';
+					console.error('Bilder-Upload:', error);
+				} finally {
+					running = false;
+					controls.forEach(function(input, index) {
+						input.disabled = disabled[index] || started && input.type !== 'submit';
+					});
+					if (!started) window.removeEventListener('beforeunload', leaving);
+				}
+			}, true);
+		}
+		function initImageInputs(root) {
+			root.querySelectorAll('.img-input').forEach(function(widget) {
+				if (widget.dataset.init) return;
+				widget.dataset.init = 1;
+				initImageFileDrop(widget);
+				if (widget.dataset.uploadQueue === '1') initImageUploadQueue(widget);
+				var $w = $(widget), max = parseInt(widget.dataset.max) || 0, drag = null;
+				var input = widget.querySelector('.img-file'), preview = widget.querySelector('[data-image-previews]');
+				var sortable = '.img-tile[draggable="true"], .img-pending[draggable="true"]';
+				var tiles = function() { return $w.children('.img-tile:not(.d-none)'); };
+				var pending = function() { return $w.children('.img-pending'); };
+				var showCount = function(count) {
+					$w.find('.img-addcount').text(count).toggleClass('d-none', !count);
+				};
+				var syncFiles = function() {
+					var transfer = new DataTransfer();
+					pending().each(function() { transfer.items.add(this.imageFile); });
+					input.files = transfer.files;
+					showCount(input.files.length);
+				};
+				var refresh = function() {
+					var n = tiles().length;
+					tiles().each(function(i) { $(this).find('.img-sort').val(i); });
+					$w.find('.img-add').toggleClass('d-none', max > 0 && n >= max);
+					$w.find('.img-file').prop('multiple', !max || max - n > 1);
+					$w.next('.form-text').find('.img-n').text(n);
+				};
+				$w.on('click', '.img-del', function() {
+					var t = $(this).closest('.img-tile'), m = $w.find('.img-mainval');
+					t.find('.img-delflag').prop('disabled', false);
+					t.addClass('d-none');
+					if (m.val() == t.data('fid')) {
+						m.val('');
+						$w.find('.img-main i').removeClass('fa-solid text-warning').addClass('fa-regular text-white');
+					}
+					refresh();
+				});
+				$w.on('click', '.img-main', function() {
+					$w.find('.img-mainval').val($(this).closest('.img-tile').data('fid'));
+					$w.find('.img-main i').removeClass('fa-solid text-warning').addClass('fa-regular text-white');
+					$(this).find('i').removeClass('fa-regular text-white').addClass('fa-solid text-warning');
+				});
+				$w.on('change', '.img-file', function() {
+					var k = this.files.length, n = tiles().length;
+					if (max && n + k > max) {
+						alert('Maximal ' + max + ' Bilder erlaubt (noch ' + (max - n) + ' frei).');
+						this.value = '';
+						k = 0;
+					}
+					showCount(k);
+					if (!preview) return;
+					pending().each(function() { URL.revokeObjectURL(this.querySelector('img').src); }).remove();
+					Array.from(this.files).forEach(function(file) {
+						var tile = preview.content.firstElementChild.cloneNode(true), image = tile.querySelector('img');
+						tile.imageFile = file;
+						tile.title = image.alt = file.name;
+						if (file.type.startsWith('image/')) {
+							var url = URL.createObjectURL(file);
+							image.addEventListener('load', function() { URL.revokeObjectURL(url); }, {once: true});
+							image.addEventListener('error', function() { URL.revokeObjectURL(url); }, {once: true});
+							image.src = url;
+						}
+						preview.before(tile);
+					});
+				});
+				$w.on('click', '.img-pending-del', function() {
+					var tile = this.closest('.img-pending');
+					URL.revokeObjectURL(tile.querySelector('img').src);
+					tile.remove();
+					syncFiles();
+				});
+				$w.on('dragstart', sortable, function(e) {
+					drag = this;
+					e.originalEvent.dataTransfer.effectAllowed = 'move';
+					e.originalEvent.dataTransfer.setData('text/plain', '');
+					$(this).addClass('opacity-50');
+				});
+				$w.on('dragover', function(e) { if (drag) e.preventDefault(); });
+				$w.on('dragover', sortable, function(e) {
+					if (!drag || drag === this) return;
+					e.preventDefault();
+					var r = this.getBoundingClientRect();
+					if (e.originalEvent.clientX - r.left > r.width / 2) $(this).after(drag); else $(this).before(drag);
+					if (drag.classList.contains('img-pending')) syncFiles();
+				});
+				$w.on('dragend', sortable, function() {
+					$(this).removeClass('opacity-50');
+					drag = null;
+					refresh();
+				});
+				refresh();
+			});
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', function() { initImageInputs(document); }, {once: true});
+		} else {
+			initImageInputs(document);
+		}
+		{/literal}
 		input_onmouseout = function(el) 
 		{
 		 let unchanged = false;
 
 		if (el.type === "checkbox") {
-			// Checkbox: checked vs. defaultChecked
+			/* Checkbox: checked vs. defaultChecked */
 			unchanged = (el.checked === el.defaultChecked);
 		}
 		else if (el.tagName === "SELECT") {
-			// Select: aktueller Wert vs. ursprünglicher Wert
+			/* Select: aktueller Wert vs. ursprünglicher Wert */
 			unchanged = (el.value === el.defaultValue);
 		}
 		else {
-			// Alle anderen: value vs. defaultValue
+			/* Alle anderen: value vs. defaultValue */
 			unchanged = (el.value === el.defaultValue);
 		}
 
@@ -667,9 +713,10 @@
 				el.classList.add("bg-warning-subtle", "border-warning");
 				el.setAttribute('ischanged', '1');
 			}
-		}
+		};
 
 		window.input_initialize = function(root) {
+			if (window.initImageInputs) window.initImageInputs(root);
 			root.querySelectorAll('[data-input-editor]').forEach(function(editor) {
 				if (editor.dataset.initialized) return;
 				editor.dataset.initialized = '1';
@@ -683,6 +730,7 @@
 					input_onmouseout(source);
 					source.dispatchEvent(new Event('input', { bubbles: true }));
 				};
+
 				body.addEventListener('input', sync);
 				const colors = getComputedStyle(frame);
 				Object.assign(body.style, { backgroundColor: colors.backgroundColor, color: colors.color, colorScheme: colors.colorScheme, fontFamily: colors.fontFamily, fontSize: '14px' });
@@ -695,16 +743,16 @@
 			});
 			if (root.querySelector('[data-input-editor]')) $(root).find('.resizable').resizable({ minHeight: 100, minWidth: 150 });
 		};
-		
-		
 
-		window.addEventListener("load", () => {
+		window.input_initializeForms = function(root) {
 
-			// Alle Formulare auf der Seite
-			const forms = document.querySelectorAll("form");
+			/* Alle Formulare auf der Seite */
+			const forms = root.querySelectorAll("form");
 
 			forms.forEach(form => {
-				// Nur SELECTS innerhalb dieses Formulars
+				if (form.dataset.inputInitialized) return;
+				form.dataset.inputInitialized = '1';
+				/* Nur SELECTS innerhalb dieses Formulars */
 				form.querySelectorAll("select").forEach(el => {
 					el.defaultValue = el.value;
 				});
@@ -714,15 +762,14 @@
 					const disabledElements = [];
 
 					inputs.forEach(el => {
-						// Prüfen ob ischanged vorhanden und gleich "0"
+						/* Prüfen ob ischanged vorhanden und gleich "0" */
 						if (el.getAttribute("ischanged") === "0" || el.getAttribute("ischanged") === "") {
 							disabledElements.push(el);
 							el.disabled = true;
 						}
 					});
 
-					// Nach dem Submit wieder aktivieren
-					/*
+					/* Nach dem Submit wieder aktivieren
 					setTimeout(() => {
 						disabledElements.forEach(el => el.disabled = false);
 					}, 200);
@@ -731,7 +778,9 @@
 
 			});
 
-		});
+		};
+		if (document.readyState === 'complete') window.input_initializeForms(document);
+		else window.addEventListener("load", () => window.input_initializeForms(document), { once: true });
 		</script>
 	{/if}
 {/strip}
@@ -770,3 +819,8 @@
 </table>
 {/strip}
 {/function}
+
+{include file="include/tree.tpl"}
+{block name="body_end" append}
+	{include file="include/tree.tpl"}
+{/block}

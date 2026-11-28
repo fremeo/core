@@ -1,9 +1,10 @@
 <?php
-switch($D['ACTION']??null)
+// Bestehende SEO-Links koennen den Logout noch ueber D[ACTION] ausloesen.
+switch($R['ACTION'] ?? (($D['ACTION'] ?? null) === 'logout' ? 'logout' : null))
 {
 	case 'login':#1. User Login
 
-		if(isset($R['UserName']) && isset($R['Password'])) {
+		if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($R['UserName']) && isset($R['Password'])) {
 
 			$f['USER']['W'][0]['Active'] = 1;
 			$f['USER']['W'][0]['Name'] = $R['UserName'];

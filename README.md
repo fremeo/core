@@ -52,6 +52,25 @@ Aussagekräftige Analyse‑ und Auswertungsfunktionen liefern wertvolle Einblick
 
 ### Sprachverwaltung
 
+### JavaScript-Fenster
+
+`wp.window.open` laedt die Seite ueber `URL`. Optional gibt `SAVE_URL` die
+vollstaendige Adresse fuer OK und Uebernehmen an:
+
+```javascript
+wp.window.open({
+    ID: 'edit',
+    URL: '?R[Page]=admin__example.edit',
+    SAVE_URL: '?R[Page]=admin__example.edit&R[ACTION]=save'
+});
+```
+
+Ohne `SAVE_URL` wird `URL` unveraendert zum Speichern verwendet. Ein
+Aktionsparameter wird nicht automatisch ergaenzt; alternativ kann er im
+Formular stehen. Fuer `D[...]`-Feldnamen ist die bestehende Feldnamen-Security
+zu beachten. OK schliesst das Fenster nach erfolgreichem Request, Uebernehmen
+laesst es offen.
+
 ## Architekturkonzepte
 
 - [Templates, Zweige und Themes](docs/Konzept_Template_Theme.md) - geplante Vererbung, Einstellungen, Asset-Verarbeitung und statische Theme-Auslieferung.

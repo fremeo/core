@@ -1,0 +1,6 @@
+.workspace-layout { display: flex; min-height: 100vh; }
+.workspace-navigation { flex-shrink: 0; }
+.workspace-main { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; }
+.workspace-main .content-wrapper { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; min-width: 0; overflow: auto; padding: .5rem; }
+.workspace-main .inner-frame { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#workspace-action-bar { flex-shrink: 0; }

@@ -23,32 +23,32 @@ return new class($D) {
 		##$D['LINK']['D'][hash("crc32b", 'account')] = ['Active' => 1, 'FromURL' => 'account', 'ToURL' => 'R[Page]=account__start'];
 		$D['LINK']['D'][hash("crc32b", 'registration')] = ['Active' => 1, 'FromURL' => 'registration', 'ToURL' => 'R[Page]=frontend__user.register'];
 		$D['LINK']['D'][hash("crc32b", 'login')] = ['Active' => 1, 'FromURL' => 'login', 'ToURL' => 'R[Page]=index__login'];
-		$D['LINK']['D'][hash("crc32b", 'logout')] =	['Active' => 1, 'FromURL' => 'logout', 'ToURL' => 'R[Page]=index__login', 'R' => ['ACTION' => 'logout']];
+		$D['LINK']['D'][hash("crc32b", 'logout')] =	['Active' => 1, 'FromURL' => 'logout', 'ToURL' => 'R[Page]=index__login&R[ACTION]=logout'];
 
 
 		#Erstelle Gruppen
-		$D['USER_GROUP']['D']['admin'] = ['Name' => "admin", 'Active' => 1];
+		$D['USER_GROUP']['D']['admin'] = ['Name' => "admin", 'Active' => 1, 'Undeletable' => 1];
 		$D['USER_GROUP']['D']['admin']['PAGE']['D']['admin__']['Active'] = 1;
 		$D['USER_GROUP']['D']['admin']['PAGE']['D']['account__']['Active'] = 1;
 		
-		$D['USER_GROUP']['D']['guest'] = ['Name' => "guest", 'Active' => 1];
+		$D['USER_GROUP']['D']['guest'] = ['Name' => "guest", 'Active' => 1, 'Undeletable' => 1];
 		$D['USER_GROUP']['D']['guest']['PAGE']['D']['frontend__']['Active'] = 1;
 		$D['USER_GROUP']['D']['guest']['PAGE']['D']['index__']['Active'] = 1;
 		
-		$D['USER_GROUP']['D']['user'] = ['Name' => "user", 'Active' => 1];
+		$D['USER_GROUP']['D']['user'] = ['Name' => "user", 'Active' => 1, 'Undeletable' => 1];
 		$D['USER_GROUP']['D']['user']['PAGE']['D']['frontend__']['Active'] = 1;
 		$D['USER_GROUP']['D']['user']['PAGE']['D']['index__']['Active'] = 1;
 		$D['USER_GROUP']['D']['user']['PAGE']['D']['account__']['Active'] = 1;
 		
 		#std. Gast
 		$rid = hash("crc32b", microtime(true));
-		$D['USER']['D']['guest'] = ['Active' => 1,'Name' => 'guest', 'Password' => password_hash($rid,PASSWORD_DEFAULT)];
+		$D['USER']['D']['guest'] = ['Active' => 1, 'Undeletable' => 1, 'Name' => 'guest', 'Password' => password_hash($rid,PASSWORD_DEFAULT)];
 		$D['USER']['D']['guest']['GROUP']['D']['guest']['Active'] = 1;
 		#std. Guest User anlegen mit Rechten von user
-		$D['USER']['D']['user'] = ['Active' => 1,'Name' => 'user', 'Password' => password_hash($rid,PASSWORD_DEFAULT)];
+		$D['USER']['D']['user'] = ['Active' => 1, 'Undeletable' => 1, 'Name' => 'user', 'Password' => password_hash($rid,PASSWORD_DEFAULT)];
 		$D['USER']['D']['user']['GROUP']['D']['user']['Active'] = 1;
 		#std. Admin User anlegen mit Rechten von Admin
-		$D['USER']['D']['admin'] = ['Active' => 1,'Name' => 'admin', 'Password' => password_hash(date('dmY'),PASSWORD_DEFAULT)]; #Admin Standard Passwort ddmmYYYY
+		$D['USER']['D']['admin'] = ['Active' => 1, 'Undeletable' => 1, 'Name' => 'admin', 'Password' => password_hash(date('dmY'),PASSWORD_DEFAULT)]; #Admin Standard Passwort ddmmYYYY
 		$D['USER']['D']['admin']['GROUP']['D']['admin']['Active'] = 1;
 		
 		echo "<div class='text-warning'>========Admin Zugang=========\n Benutzer: admin \n Passwort: ".date('dmY')."\n=============================</div>\n";

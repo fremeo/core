@@ -443,6 +443,38 @@ class ThemeTest extends TestCase {
 		$this->assertNotSame($admin['Hash'], $login['Hash']);
 	}
 
+	public function testWorkspaceChainAndAssetsAreSeparateFromAdmin(): void {
+		$this->fs->dumpFile("{$this->tmp}/core/system/template/index__workspace.tpl", '{block name="body"}workspace{/block}');
+		$this->fs->dumpFile("{$this->tmp}/page/system/template/workspace__article.tpl", '{block name="body" append}article{/block}');
+		$this->theme('core', 'basic', [
+			'css' => [
+				['path' => 'css/admin.css', 'branches' => ['admin']],
+				['path' => 'css/workspace.css', 'branches' => ['workspace']],
+			],
+			'body_js' => [
+				['path' => 'js/admin.js', 'branches' => ['admin']],
+				['path' => 'js/workspace.js', 'branches' => ['workspace']],
+			],
+		], [
+			'css/admin.css' => 'body {}', 'css/workspace.css' => 'body {}',
+			'js/admin.js' => 'window.admin = true;', 'js/workspace.js' => 'window.workspace = true;',
+		]);
+		$chain = $this->template->getExtends($this->D['MODULE']['D'], 'test/page', 'workspace__article');
+		$this->assertStringContainsString('index__workspace.tpl', $chain['extends']);
+		$this->assertStringContainsString('workspace__article.tpl', $chain['extends']);
+		$workspace = $this->publish($this->resolve('workspace__article'));
+		$admin = $this->publish($this->resolve('admin__article'));
+		$this->assertSame('workspace', $workspace['Branch']);
+		$this->assertStringContainsString('workspace.css', $workspace['Assets']['css'][0]['Url']);
+		$this->assertStringContainsString('workspace.js', $workspace['Assets']['body_js'][0]['Url']);
+		$this->assertStringContainsString('admin.css', $admin['Assets']['css'][0]['Url']);
+		$this->assertStringContainsString('admin.js', $admin['Assets']['body_js'][0]['Url']);
+		$this->assertCount(1, $workspace['Assets']['css']);
+		$this->assertCount(1, $workspace['Assets']['body_js']);
+		$this->assertCount(1, $admin['Assets']['css']);
+		$this->assertCount(1, $admin['Assets']['body_js']);
+	}
+
 	public function testSettingKeepsFalseAndEmptyValuesAndSharedDataSurvivesCDataReads(): void {
 		$this->C['Setting']->set('test/frontend', 'disabled', '0');
 		$this->C['Setting']->set('test/frontend', 'theme_css_basic', '');

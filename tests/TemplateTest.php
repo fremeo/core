@@ -51,8 +51,19 @@ class TemplateTest extends TestCase {
 		return $path;
 	}
 
+	private function registerLanguage(\Smarty $smarty): void {
+		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
+		$groups = require __DIR__ . '/../system/template/language/de.php';
+		$plugin = new \Smarty_I18n('de', static function ($key) use ($groups) {
+			foreach ($groups as $texts) if (array_key_exists($key, $texts)) return $texts[$key];
+			throw new \RuntimeException("Unbekannter Sprachschluessel: $key");
+		});
+		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
+	}
+
 	public function testAdminSidebarSupportsCompactIconsAndScrollableFlyouts(): void {
 		$smarty = new \Smarty();
+		$this->registerLanguage($smarty);
 		$smarty->setCompileDir($this->tmp);
 		$html = $smarty->fetch(__DIR__ . '/../system/template/index__admin.tpl');
 		$this->assertStringContainsString('aria-controls="admin-sidebar"', $html);
@@ -73,6 +84,8 @@ class TemplateTest extends TestCase {
 		$this->assertStringContainsString('link.title = menu ? "" : label', $js);
 		$this->assertStringContainsString('menu.style.left = link.getBoundingClientRect().right', $js);
 		$this->assertStringContainsString('setTimeout(closeFlyout, 200)', $js);
+		$this->assertStringNotContainsString('id="workspace-action-bar"', $html);
+		$this->assertStringNotContainsString('id="admin-action-bar"', $html);
 	}
 
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
@@ -82,8 +95,10 @@ class TemplateTest extends TestCase {
 		$security->SecurityActive = false;
 		$this->C->set('Security', $security);
 		$smarty = new \Smarty();
+		$this->registerLanguage($smarty);
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
+		$smarty->addTemplateDir(__DIR__ . '/../system/template/');
 		$smarty->assign('D', ['C' => $this->C, 'R' => ['SETTING_VIEW' => [
 			'default' => ['Items' => [[
 				'Module' => 'fremeo/core', 'Key' => 'test', 'Value' => 'Value',
@@ -99,6 +114,43 @@ class TemplateTest extends TestCase {
 		$this->assertStringContainsString('>Abbrechen</a>', $html);
 		$this->assertStringContainsString('bg-body-tertiary border-top', $html);
 		$this->assertLessThan(strpos($html, 'form="setting-list-form"'), strpos($html, '</form>'));
+		$this->assertStringNotContainsString('id="admin-action-bar"', $html);
+		$document = new \DOMDocument();
+		$previous = libxml_use_internal_errors(true);
+		try {
+			$document->loadHTML($html);
+		} finally {
+			libxml_clear_errors();
+			libxml_use_internal_errors($previous);
+		}
+		$xpath = new \DOMXPath($document);
+		$this->assertSame(1, $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " content-wrapper ")]//*[@id="footer"]//*[@form="setting-list-form"]')->length);
+	}
+
+	public function testWorkspaceRendersFullPageAndFragmentWithoutAdminFrame(): void {
+		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
+		$smarty = new \Smarty();
+		$this->registerLanguage($smarty);
+		$smarty->setCompileDir($this->tmp);
+		$smarty->addTemplateDir(__DIR__ . '/../system/template/');
+		$smarty->registerPlugin(\Smarty::PLUGIN_MODIFIER, 'strstr', 'strstr');
+		$this->write('core', 'workspace__fixture.tpl', '{block name="workspace_navigation"}<a data-workspace-ajax href="?test">Test</a>{/block}{block name="inner_body"}<form id="save"></form>{/block}');
+		$tpl = __DIR__ . '/../system/template/';
+		$chain = "extends:{$tpl}index__index.tpl|{$tpl}index__workspace.tpl|{$this->tmp}/core/system/template/workspace__fixture.tpl|{$tpl}include/input.tpl";
+		$smarty->assign('D', ['R' => ['WorkspaceFragment' => false]]);
+		$html = $smarty->fetch($chain);
+		$this->assertStringContainsString('<html', $html);
+		$this->assertStringContainsString('data-workspace-ajax', $html);
+		$this->assertStringContainsString('id="workspace-action-ok"', $html);
+		$this->assertStringContainsString('id="save"', $html);
+		$this->assertStringNotContainsString('id="admin-sidebar"', $html);
+		$smarty->assign('D', ['R' => ['WorkspaceFragment' => true]]);
+		$fragment = $smarty->fetch($chain);
+		$this->assertStringContainsString('data-workspace-fragment', $fragment);
+		$this->assertStringContainsString('id="save"', $fragment);
+		$this->assertStringNotContainsString('<html', $fragment);
+		$this->assertStringNotContainsString('workspace-action-bar', $fragment);
+		$this->assertStringNotContainsString('data-workspace-ajax', $fragment);
 	}
 
 	public function testInactiveModulesAndTheirTemplateExtensionsAreExcluded(): void {
@@ -193,6 +245,63 @@ class TemplateTest extends TestCase {
 			"{$this->tmp}/page/system/frontend__article.php",
 		], $chain['php']);
 		$this->assertCount(4, $chain['tpl']);
+	}
+
+	public function testPhpOnlyLeafAndParentsKeepTheRootTemplateAndPhpOrder(): void {
+		$root = "{$this->tmp}/core/system/template/index.tpl";
+		unlink("{$this->tmp}/core/system/template/index__index.tpl");
+		$service = $this->write('core', 'index__service.php', '<?php');
+		$io = $this->write('core', 'service__io.php', '<?php');
+		$upload = $this->write('page', 'io__upload.php', '<?php');
+		$this->write('library', 'wrong__io.php', '<?php');
+		$this->write('extension', 'inactive__io.php', '<?php');
+		$this->modules['test/extension']['Active'] = 0;
+
+		$php = [
+			"{$this->tmp}/core/system/index.php",
+			"{$this->tmp}/core/system/index__index.php",
+			$service, $io, $upload,
+		];
+		$this->assertSame(['extends' => "extends:$root", 'tpl' => [$root], 'php' => $php],
+			$this->template->getExtends($this->modules, 'test/page', 'io__upload'));
+
+		unlink($root);
+		$this->assertSame(['extends' => '', 'tpl' => [], 'php' => $php],
+			$this->template->getExtends($this->modules, 'test/page', 'io__upload'));
+	}
+
+	public function testExistingTemplateParentTakesPrecedenceOverPhpOnlyParent(): void {
+		$before = $this->template->getExtends($this->modules, 'test/page', 'frontend__article');
+		$this->write('page', 'service__frontend.php', '<?php');
+		$this->assertSame($before, $this->template->getExtends($this->modules, 'test/page', 'frontend__article'));
+	}
+
+	public function testStandalonePhpPageHasNoPhantomTemplate(): void {
+		$page = $this->write('page', 'standalone.php', '<?php');
+		$this->assertSame(['extends' => '', 'tpl' => [], 'php' => [$page]],
+			$this->template->getExtends($this->modules, 'test/page', 'standalone'));
+	}
+
+	public function testStartExecutesPhpOnlyPageAfterTheCoreGuardWithoutRenderingSmarty(): void {
+		$this->modules['fremeo/core'] = $this->modules['test/core'];
+		unset($this->modules['test/core']);
+		$this->write('page', 'io__upload.php', '<?php echo json_encode($R["Trace"]);');
+		$this->write('page', 'service__io.php', '<?php $R["Trace"][] = "service/io";');
+		$this->modules['fremeo/core']['INFO']['CacheDir'] = "{$this->tmp}/";
+		$this->modules['test/page']['Active'] = 1;
+		$R = ['Page' => 'io__upload', 'ModuleId' => 'test/page'];
+		$D = ['MODULE' => ['D' => $this->modules], 'R' => &$R];
+		$C = $this->C;
+		$C->set('Smarty', new \Smarty());
+		$C->set('Template', $this->template);
+		$C->set('CData', new \stdClass(), 'test/page');
+		ob_start();
+		try {
+			include __DIR__ . '/../start.php';
+		} finally {
+			$output = ob_get_clean();
+		}
+		$this->assertSame('["core\/index","service\/io"]', $output);
 	}
 
 	public function testRootSelectionStillAllowsATemplateProvidedRoot(): void {

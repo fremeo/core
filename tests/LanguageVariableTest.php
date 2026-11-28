@@ -219,6 +219,8 @@ class LanguageVariableTest extends TestCase {
 		$this->assertStringContainsString('class="login-title">Anmelden</h2>', $html);
 		$this->assertStringContainsString('placeholder="Benutzername"', $html);
 		$this->assertStringContainsString('placeholder="Passwort"', $html);
+		$this->assertStringContainsString('name="R[ACTION]" value="login"', $html);
+		$this->assertStringNotContainsString('name="D[ACTION]"', $html);
 		$this->assertStringContainsString('Passwort vergessen', $html);
 		$this->language->save('fremeo/core', ['DE' => ['I18N' => ['D' => [
 			'login_username' => ['Value' => '"<u>Name</u>'],

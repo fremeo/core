@@ -1,6 +1,46 @@
 <?php
 return [
+	'admin__user_group' => [
+		'group_new' => 'Neue Gruppe',
+		'group_id' => 'Gruppen-ID (optional)',
+		'group_rights' => 'Seitenrechte',
+		'group_delete' => 'Gruppe löschen',
+		'group_delete_confirm' => 'Gruppe wirklich löschen? Das Löschen erfolgt erst beim Speichern.',
+		'group_id_duplicate' => 'Diese Gruppen-ID existiert bereits.',
+		'group_id_invalid' => 'Die Gruppen-ID darf nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich enthalten.',
+	],
+	'admin__user' => [
+		'user_new' => 'Neuer Benutzer',
+		'user_id' => 'ID',
+		'user_active' => 'Aktiv',
+		'user_name' => 'Name',
+		'user_mail' => 'E-Mail',
+		'user_groups' => 'Gruppen',
+		'user_password' => 'Passwort',
+		'user_field' => 'Feld',
+		'user_value' => 'Wert',
+		'user_delete' => 'Benutzer löschen',
+		'user_delete_confirm' => 'Benutzer wirklich löschen? Das Löschen erfolgt erst beim Speichern.',
+		'user_save' => 'Speichern',
+		'user_cancel' => 'Abbrechen',
+		'user_count' => 'Anzahl: {count}',
+	],
+	'admin_actions' => [
+		'admin_action_ok' => 'OK',
+		'admin_action_cancel' => 'Abbrechen',
+		'admin_action_error' => 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
+		'admin_load_error' => 'Laden fehlgeschlagen. Bitte erneut versuchen.',
+	],
+	'tree' => [
+		'tree_expand' => 'Aufklappen',
+		'tree_collapse' => 'Zuklappen',
+		'tree_menu' => 'Menue',
+	],
+	'contextmenu' => [
+		'contextmenu_open' => 'Menue oeffnen',
+	],
 	'input' => [
+		'input_image_remove_pending' => 'Aus Auswahl entfernen',
 		'input_editor_undo' => 'Rueckgaengig',
 		'input_editor_redo' => 'Wiederholen',
 		'input_editor_bold' => 'Fett',

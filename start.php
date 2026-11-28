@@ -87,7 +87,9 @@ if($D['R']['ModuleId']) {
 	#Template und php Verkettung
 	$_tpl = $C['Template']->getExtends($D['MODULE']['D'], $D['R']['ModuleId'], $D['R']['Page']);
 	$_theme = $C['Template']->resolveTheme($_tpl['tpl']);
-	$C['LanguageVariable']->configure($C['Smarty'], $_theme, 'DE');
+	if ($_tpl['tpl']) {
+		$C['LanguageVariable']->configure($C['Smarty'], $_theme, 'DE');
+	}
 	if (($_theme['Branch'] ?? '') === 'frontend' && !array_filter($D['MODULE']['D'], static fn ($module) => $module['INFO']['Type'] === 'template' && $module['Active'])) {
 		http_response_code(503);
 		echo 'Das Frontend ist deaktiviert. Die Administration bleibt erreichbar.';
@@ -98,6 +100,7 @@ if($D['R']['ModuleId']) {
 	foreach($_tpl['php'] AS $kFile) {
 		include_once ($kFile);
 	}
+	if (!$_tpl['tpl']) return;
 	if (isset($R['BuilderPreview'])) {
 		$R['Frontend']['language'] = $C['Builder']->getPreviewLanguage();
 	}
@@ -114,5 +117,6 @@ if($D['R']['ModuleId']) {
 	print_r($_tpl['php']);
 	echo "</pre>";
 	*/
+	$R['WorkspaceFragment'] = ($_theme['Branch'] ?? '') === 'workspace' && ($R['WorkspaceFragment'] ?? '') === '1';
 	$C['Smarty']->assign('D',$D);
 	$C['Smarty']->display($_tpl['extends']."|include/input.tpl");

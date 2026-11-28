@@ -9,7 +9,8 @@
 		"vendor/select2/4.0.7/css/select2.min.css",
 		"css/inputs.css",
 		{"path": "css/main.css", "media": "bogus"},
-		{"path": "css/admin.css", "branches": ["admin"]}
+		{"path": "css/admin.css", "branches": ["admin"]},
+		{"path": "css/workspace.css", "branches": ["workspace"]}
 	],
 	"head_js": [
 		"vendor/jquery/3.7.1/jquery.min.js",
@@ -23,6 +24,8 @@
 	],
 	"body_js": [
 		"vendor/bootstrap/5.3.8/js/bootstrap.bundle.min.js",
-		{"path": "js/admin.js", "branches": ["admin"]}
+		"js/wp.modal.js",
+		{"path": "js/admin.js", "branches": ["admin"]},
+		{"path": "js/workspace.js", "branches": ["workspace"]}
 	]
 }

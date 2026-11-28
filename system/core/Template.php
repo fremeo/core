@@ -593,6 +593,8 @@ class Template {
 
 		$tplChain = [];
 		$phpChain = [];
+		$phpFallback = false;
+		$allowPhpFallback = preg_match('/\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z/', $page) === 1;
 
 		// Rangfolge der Modul-Typen für die Template-Kette (Typ aus der composer.json). Unbekannte Typen zählen als 'module'.
 		// Die Kette wird am Ende umgedreht, dadurch ergibt sich core -> template -> module.
@@ -625,6 +627,24 @@ class Template {
 				$phpChain[] = $php;
 			}
 		};
+		$addPhpFallback = function(string $phpPath) use (&$phpChain, &$phpFallback, $allowPhpFallback): bool {
+			if (!$allowPhpFallback || !is_file($phpPath)) {
+				return false;
+			}
+			$phpChain[] = $phpPath;
+			$phpFallback = true;
+			return true;
+		};
+		$result = function() use (&$tplChain, &$phpChain, &$phpFallback, $modules): array {
+			$tpl = array_reverse(array_values(array_unique($tplChain)));
+			$php = array_reverse(array_values(array_unique($phpChain)));
+			// PHP-Fallbacks muessen auch ohne eine geerbte index.tpl durch die Core-Rechtepruefung.
+			if ($phpFallback && isset($modules['fremeo/core'])) {
+				$guard = $modules['fremeo/core']['INFO']['ModulDir'] . '/system/index.php';
+				$php = array_values(array_unique([$guard, ...$php]));
+			}
+			return ['extends' => $tpl ? 'extends:' . implode('|', $tpl) : '', 'tpl' => $tpl, 'php' => $php];
+		};
 
 		// ---------------------------------------------------------
 		// 1. Basis-Seite ohne "__" → nur root.tpl
@@ -632,13 +652,12 @@ class Template {
 		if (!str_contains($page, '__')) {
 
 			$tpl = $modules[$activeModuleId]['INFO']['ModulDir'] . '/system/template/' . $page . '.tpl';
-			$php = $toPhp($tpl);
-
-			return [
-				'extends' => 'extends:' . $tpl,
-				'tpl'     => [$tpl],
-				'php'     => file_exists($php) ? [$php] : []
-			];
+			if (is_file($tpl)) {
+				$add($tpl);
+			} else {
+				$addPhpFallback($toPhp($tpl));
+			}
+			return $result();
 		}
 
 		// ---------------------------------------------------------
@@ -657,12 +676,20 @@ class Template {
 				break; // nur das erste gefundene Modul verwenden
 			}
 		}
+		if (!$tplChain) {
+			foreach ($first as $moduleDir) {
+				if ($addPhpFallback($moduleDir['INFO']['ModulDir'] . "/system/{$sub}__{$sub}.php")) break;
+			}
+		}
 
 		// ---------------------------------------------------------
 		// 3. konkrete Seite (nur aktives Modul) → unterstes Element
 		// ---------------------------------------------------------
-		if ($exists($modules[$activeModuleId], $page . '.tpl')) {
-			$add($modules[$activeModuleId]['INFO']['ModulDir'] . '/system/template/' . $page . '.tpl');
+		$pageTpl = $modules[$activeModuleId]['INFO']['ModulDir'] . '/system/template/' . $page . '.tpl';
+		if (is_file($pageTpl)) {
+			$add($pageTpl);
+		} else {
+			$addPhpFallback($toPhp($pageTpl));
 		}
 
 		// ---------------------------------------------------------
@@ -681,7 +708,7 @@ class Template {
 		}
 
 		// ---------------------------------------------------------
-		// 5. Rekursiv: *__base.tpl nach oben suchen
+		// 5. Rekursiv: Eltern-Templates haben Vorrang vor reinen PHP-Eltern.
 		//    – base__base.tpl dabei überspringen
 		// ---------------------------------------------------------
 		$currentBase  = $base;
@@ -705,6 +732,16 @@ class Template {
 				}
 			}
 
+			if (!$candidates && $allowPhpFallback) {
+				foreach ($modules as $moduleDir) {
+					foreach (glob($moduleDir['INFO']['ModulDir'] . "/system/*__{$currentBase}.php") as $file) {
+						$parent = explode('__', basename($file), 2)[0];
+						if ($parent !== $currentBase && is_file($file)) {
+							$candidates[] = ['php' => $file, 'newBase' => $parent];
+						}
+					}
+				}
+			}
 			if (empty($candidates)) {
 				break;
 			}
@@ -717,7 +754,9 @@ class Template {
 
 			// Alle Kandidaten in Chain aufnehmen (ohne Duplikate)
 			foreach ($candidates as $cand) {
-				if (!in_array($cand['tpl'], $tplChain, true)) {
+				if (isset($cand['php'])) {
+					$addPhpFallback($cand['php']);
+				} elseif (!in_array($cand['tpl'], $tplChain, true)) {
 					$add($cand['tpl']);
 				}
 			}
@@ -756,20 +795,12 @@ class Template {
 		foreach ($first as $moduleDir) {
 			if ($exists($moduleDir, $rootTplName)) {
 				$add($moduleDir['INFO']['ModulDir'] . '/system/template/' . $rootTplName);
-				break;
+				return $result();
 			}
 		}
-
-		// ---------------------------------------------------------
-		// 7. Kette umdrehen: von root → Seite
-		// ---------------------------------------------------------
-		$tplChain = array_reverse(array_values(array_unique($tplChain)));
-		$phpChain = array_reverse(array_values(array_unique($phpChain)));
-
-		return [
-			'extends' => 'extends:' . implode('|', $tplChain),
-			'tpl'     => $tplChain,
-			'php'     => $phpChain
-		];
+		foreach ($first as $moduleDir) {
+			if ($addPhpFallback($moduleDir['INFO']['ModulDir'] . "/system/$currentBase.php")) break;
+		}
+		return $result();
 	}
 }

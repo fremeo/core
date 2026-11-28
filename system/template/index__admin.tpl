@@ -20,7 +20,7 @@
 			{*<li><a class="dropdown-item" href="#">Profil</a></li>
 			<li><a class="dropdown-item" href="#">Einstellungen</a></li>*}
 			<li><hr class="dropdown-divider"></li>
-			<li><a class="dropdown-item" href="?R[Page]=index__login&R[ModuleId]=fremeo/core&D[ACTION]=logout">Logout</a></li>
+			<li><a class="dropdown-item" href="?R[Page]=index__login&amp;R[ModuleId]=fremeo/core&amp;R[ACTION]=logout">Logout</a></li>
 		  </ul>
 		</div>
 	  </div>
@@ -73,18 +73,17 @@
 
 	  <!-- Content mit innerem Rahmen -->
 	  <div class="content-wrapper">
-		<div class="inner-frame">
-			{block name="inner_body"}{/block}
-		</div>
-		{*
-		<div class="d-grid gap-2 d-md-flex justify-content-md-end">
-			<button type="submit" class="btn btn-primary btn-sm m-2">Save</button>
-		</div>
-		*}
-		<div id="footer">
-			{block name="inner_footer"}{/block}	
-		</div>
-
+			<div class="inner-frame">
+				{block name="inner_body"}{/block}
+			</div>
+			{*
+			<div class="d-grid gap-2 d-md-flex justify-content-md-end">
+				<button type="submit" class="btn btn-primary btn-sm m-2">Save</button>
+			</div>
+			*}
+			<div id="footer">
+				{block name="inner_footer"}{/block}
+			</div>
 	  </div>
 	</div>
 

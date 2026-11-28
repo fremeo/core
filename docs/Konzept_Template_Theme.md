@@ -21,6 +21,51 @@ Ziel ist ein allgemeiner Mechanismus fuer beliebige Template-Zweige, vererbbare
 Themes und oeffentlich auslieferbare Assets. Es gibt keine fest programmierte
 Sonderbehandlung fuer `admin`, `frontend` oder spaetere Bereiche wie `account`.
 
+Der eigenstaendige Workspace-Zweig besitzt eine gemeinsame AJAX-Aktionsleiste;
+der Admin behaelt seine bisherigen Seitenaktionen. Details stehen in
+[Plan_Workspace.md](Plan_Workspace.md).
+
+## Gemeinsamer Tree und Kontextmenue
+
+`include/input.tpl` bindet `include/tree.tpl` direkt fuer die Smarty-Funktionen
+und im Block `body_end` fuer die Ausgabe der Komponenten ein; `tree.tpl` laedt
+das eigenstaendige `include/contextmenu.tpl`. Das Kontextmenue kann fuer
+die JavaScript-API auch direkt eingebunden werden; ein Include im selben
+Template registriert `{menu}` erst zur Laufzeit. Bestehende `wp.contextmenu`-
+Aufrufe und die JavaScript-APIs bleiben unveraendert.
+
+```smarty
+{tree p=['id' => 'categoryTree', 'nodes' => $nodes, 'options' => ['selected' => 'main', 'expanded' => ['main']]]}
+{menu p=['id' => 'actions', 'type' => 'contextmenu', 'items' => $items, 'target' => 'categoryTree', 'label' => 'Aktionen']}
+```
+
+`tree` erwartet `nodes` mit `id`, `parentId` und `label`. `options` kann
+die unten genannten Einstellungen sowie `draggable` als Boolean und `menu`
+als feste Liste von Menueeintraegen enthalten. `menu` erzeugt einen Button;
+optional oeffnet Rechtsklick auf das Element mit der `target`-ID dasselbe
+Menue. Eintraege enthalten `id`, `label` und optional `disabled`. Aktionen
+werden am Button als bubbling `fremeo-menu-action` mit `detail.action`
+gemeldet. IDs muessen auf der Seite eindeutig sein. Daten und Optionen
+werden HTML-sicher kodiert; Aktionen und Speicherung bleiben aufrufenden
+Seiten ueberlassen.
+
+`FremeoTree.mount(root, nodes, options)` zeigt flache Knoten mit `id`,
+`parentId` (`null` fuer Wurzeln) und `label`, sortiert Geschwister nach
+angezeigtem Namen und meldet `fremeo-tree-select`, `fremeo-tree-action`
+und `fremeo-tree-move` als bubbling CustomEvents mit Knoten in `detail`.
+`options` enthaelt `expanded`, `selected`, optional `locale`, die
+Beschriftungen `expandLabel`, `collapseLabel`, `menuLabel`, optional
+`draggable(node)` und `menu(node)`. Das Menue liefert Eintraege mit `id`,
+`label` und optional `disabled`. Aktionen und Datenpersistenz behandelt
+die aufrufende Seite; nach Daten- oder Hierarchieaenderungen rendert sie
+den Tree erneut.
+
+`FremeoContextMenu.open({items, x, y, anchor, onAction})` oeffnet das
+Menue an Koordinaten oder unter einem optionalen Anker. `onAction` erhaelt
+die ausgewaehlte Eintrags-ID. Aufrufende Elemente binden Rechtsklick und
+optionale Buttons selbst an. `FremeoContextMenu.close(restoreFocus)`
+schliesst das Menue; Escape gibt den Fokus an den Ausloeser zurueck.
+
 ## 1. Begriffe und Verantwortlichkeiten
 
 | Begriff | Bedeutung |
@@ -41,6 +86,9 @@ fuer die Theme-Aufloesung wie ein Template-Anbieter behandelt.
 ## 2. Template-Wurzel und gemeinsame Dokumentstruktur
 
 Ausgangspunkt ist die vorhandene Funktion [getExtends()](Funktion_getExtends.md).
+Ergaenzend unterstuetzt der Resolver PHP-Verkettung ohne gleichnamige TPL-Dateien.
+Vorhandene Template-Verbindungen behalten Vorrang; die Ausgabe entfaellt nur
+bei einer leeren Template-Kette. Details stehen in der Funktionsdokumentation.
 Eine beispielhafte Kette lautet:
 
 ```text

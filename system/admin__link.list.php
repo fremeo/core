@@ -42,8 +42,7 @@ if(!empty($D['MODULE']['D'])) {
 #$C['fremeo/page']['CData']->get_object($D,$F);
 /*
 $Dd['LINK']['D']['35ccf52f'] = [
-	'ToURL'		=> 'R[Page]=index__login&D[ACTION]=logout',
+	'ToURL'		=> 'R[Page]=index__login&R[ACTION]=logout',
 ];
 $C['fremeo/core']['CData']->set_object($Dd);
 */
-

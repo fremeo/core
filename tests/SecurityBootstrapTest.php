@@ -30,10 +30,13 @@ class SecurityBootstrapTest extends TestCase {
 			$name = $security->registerSecurityD('D[SEARCH]');
 			$hash = substr($name, 3, -1);
 			$_REQUEST = $expected ? ['SD' => [$hash => 'Suchtext']] : ['D' => ['SEARCH' => 'Suchtext']];
+			$_REQUEST['R']['ACTION'] = 'login';
 			chdir(dirname(__DIR__, 5));
 			require __DIR__ . '/../init.php';
 			$this->assertSame($expected, $C['Security']->SecurityActive);
 			$this->assertSame('Suchtext', $D['SEARCH']);
+			$this->assertSame('login', $R['ACTION']);
+			$this->assertArrayNotHasKey('ACTION', $D);
 			foreach (['D[SEARCH]', 'D[MODULE][D][fremeo/core][SETTING][D][theme][Value]'] as $path) {
 				$name = $C['Security']->registerSecurityD($path);
 				if ($expected) $this->assertMatchesRegularExpression('/^SD\[[0-9]+\]$/', $name);

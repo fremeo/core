@@ -138,7 +138,7 @@ wp.window.open = function (D) {
             
             wp.ajax({
             //'url' : '?D[PAGE]=platform.article&D[ACTION]=set_article&D[PLATFORM_ID]={$D.PLATFORM_ID}&D[ACCOUNT_ID]={$D.SESSION.ACCOUNT_ID}',
-            'url' : D.URL+'&D[ACTION]=save',
+            'url' : typeof D.SAVE_URL != 'undefined' ? D.SAVE_URL : D.URL,
             'div' : 'ajax',
             'data': $('#wp' + D.ID + 'body_load form').serialize(),
             'done': function(){$('#wp' + D.ID + ' #wp'+D.ID+'footer .btn-save').css('background-color',btnBg);wp.window.close(D.ID);}
@@ -163,7 +163,7 @@ wp.window.open = function (D) {
             
             wp.ajax({
             //'url' : '?D[PAGE]=platform.article&D[ACTION]=set_article&D[PLATFORM_ID]={$D.PLATFORM_ID}&D[ACCOUNT_ID]={$D.SESSION.ACCOUNT_ID}',
-            'url' : D.URL+'&D[ACTION]=save',
+            'url' : typeof D.SAVE_URL != 'undefined' ? D.SAVE_URL : D.URL,
             'div' : 'ajax',
             'data': $('#wp' + D.ID + 'body_load form').serialize(),
             'done': function(){$('#wp' + D.ID + ' #wp'+D.ID+'footer .btn-accept').css('background-color',btnBg)}
