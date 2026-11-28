@@ -1,4 +1,22 @@
 # Changelog
+#0.0.12
+~ Einheitliche, barrierefrei beschriftete Bearbeiten- und Loeschen-Symbole fuer Listen und Tabellen in den Entwicklungsrichtlinien festgelegt.
+~ Benutzer- und Gruppenbearbeitung verwenden R[ACTION] fuer Anlegen und Speichern und vereinfachte Datenpfade.
++ Benutzergruppen anlegen, bearbeiten und nach Bestaetigung beim Speichern loeschen; optionale Gruppen-ID und Auswahl von Seitenrechten.
+! Tabellenkopf der Benutzerliste passt sich dem hellen und dunklen Theme an.
++ Benutzerverwaltung: Benutzer anlegen und nach Bestaetigung beim Speichern loeschen; angemeldete und als Undeletable markierte Benutzer zeigen keinen Loeschbutton.
++ Systembenutzer und Systemgruppen guest, user und admin bei Installation und per Migration als Undeletable markieren.
+~ AJAX-Navigation und gemeinsame OK-/Abbrechen-Leiste aus dem Admin in einen eigenstaendigen Workspace-Grundrahmen ueberfuehrt.
+~ AJAX-/Footer-Standard fuer neue Workspace-Seiten dokumentiert; Admin-Seiten behalten ihren bisherigen Ablauf.
+! AJAX-Navigation belaesst die Browseradresse unveraendert; Speichern und Abbrechen verwenden intern die geladene Inhaltsadresse.
+~ wp.window.open akzeptiert eine separate SAVE_URL; ohne diese wird URL beim Speichern unveraendert verwendet.
++ Smarty-Funktionen tree und menu fuer den allgemeinen Tree und das Kontextmenue; bestehende JavaScript-APIs bleiben nutzbar.
+~ Migrationsrichtlinie: neue Dateinamen mit Modulversion nach dem Zeitstempel sowie verpflichtendem down().
++ Allgemeiner Tree und separates Kontextmenue mit Tastaturbedienung, Rechtsklick und Button-Aufruf; Tree wird ueber input.tpl eingebunden.
+! Anmeldung und Abmeldung verwenden R[ACTION] und funktionieren unabhaengig von der Feldnamen-Hashung.
++ Bildfelder koennen lokale Miniaturen vor dem Upload anzeigen, entfernen und mit gespeicherten Bildern sortieren.
+~ Upload-Plan dokumentiert den bestehenden modulgebundenen Dateiupload ueber File::add().
++ PHP-Verkettung findet Seiten und Eltern ohne gleichnamiges Smarty-Template; ohne Vorlagen entfaellt die Smarty-Ausgabe.
 #0.0.11
 ~ Englische Sprachtexte fuer die vorhandenen Core-Sprachvariablen zur Veroeffentlichung ergaenzt.
 ~ Update-Plan: Composer-Probleme und die vorerst zurueckgestellte Umsetzung der Updatekanaele dokumentiert.
