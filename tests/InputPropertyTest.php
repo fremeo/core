@@ -55,6 +55,43 @@ class InputPropertyTest extends TestCase {
 	}
 
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
+	public function testNumberInputsRenderNumericBoundsIncludingZero(): void {
+		$html = $this->render(['type' => 'number', 'name' => 'D[Quantity]', 'min' => 0, 'max' => 12, 'step' => 2, 'required' => 1]);
+		$this->assertStringContainsString('min="0"', $html);
+		$this->assertStringContainsString('max="12"', $html);
+		$this->assertStringContainsString('step="2"', $html);
+		$this->assertStringNotContainsString('pattern="12"', $html);
+		$document = new \DOMDocument();
+		@$document->loadHTML($html);
+		$input = $document->getElementsByTagName('input')->item(0);
+		$this->assertTrue($input->hasAttribute('required'));
+		$this->assertSame('0', $input->getAttribute('min'));
+		$this->assertSame('12', $input->getAttribute('max'));
+		$always = $this->render(['type' => 'number', 'name' => 'R[Quantity]', 'value' => 1, 'always_submit' => 1, 'id' => 'quantity-one']);
+		$this->assertStringNotContainsString('ischanged="0"', $always);
+		$this->assertStringNotContainsString('onmouseout="input_onmouseout(this);', $always);
+		$this->assertStringContainsString('id="quantity-one"', $always);
+	}
+
+	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
+	public function testFileInputQueueIsOptionalAndPreservesRegisteredName(): void {
+		foreach ([true, false] as $hashing) {
+			$this->C['Security']->SecurityActive = $hashing;
+			$name = $this->C['Security']->registerSecurityD('file');
+			$normal = $this->render(['type' => 'fileinput', 'name' => 'file', 'multiple' => 1]);
+			$this->assertStringContainsString('name="' . $name . '[]"', $normal);
+			$this->assertStringNotContainsString('<div class="file-upload-queue"', $normal);
+
+			$queued = $this->render(['type' => 'fileinput', 'name' => 'file', 'multiple' => 1,
+				'queue' => 1, 'upload_token' => 'token', 'accept' => '.jpg,.png']);
+			$this->assertStringContainsString('<div class="file-upload-queue" data-upload-queue="1" data-upload-token="token">', $queued);
+			$this->assertStringContainsString('name="' . $name . '[]"', $queued);
+			$this->assertStringContainsString('accept=".jpg,.png"', $queued);
+			$this->assertStringContainsString('class="img-progressbar', $queued);
+		}
+	}
+
+	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
 	public function testNativeFileModeRegistersValueButKeepsUploadInFiles(): void {
 		$path = 'D[ARTICLE][D][parent][ATTRIBUTE][D][docs][ITEM][D][0][PROPERTY][D][file][Value]';
 		$html = $this->render(['type' => 'file', 'name' => $path, 'value' => 'old-id', 'upload' => 'ArticleFiles[field]']);

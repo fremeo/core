@@ -285,8 +285,12 @@ class ModuleListTest extends TestCase {
 		$smarty = new \Smarty();
 		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
 		$texts = require __DIR__ . '/../system/template/language/de.php';
-		$plugin = new \Smarty_I18n('de', static fn ($key) => $texts['admin__module_list'][$key]);
+		$plugin = new \Smarty_I18n('de', static function ($key) use ($texts) {
+			foreach ($texts as $group) if (isset($group[$key])) return $group[$key];
+			return null;
+		});
 		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
+		$smarty->setTemplateDir(__DIR__ . '/../system/template');
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
 		$data = $this->page([], 'GET');

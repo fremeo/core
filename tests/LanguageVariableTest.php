@@ -212,6 +212,7 @@ class LanguageVariableTest extends TestCase {
 		$this->C->set('CData', $this->C['test/core']['CData'], 'fremeo/core');
 		$this->language->configure($this->smarty);
 		$this->smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED;
+		$this->smarty->setTemplateDir($directory . '/system/template');
 		$this->smarty->registerPlugin(\Smarty::PLUGIN_MODIFIER, 'strstr', 'strstr');
 		$this->smarty->assign('D', ['R' => ['Return' => ['Page' => '', 'ModuleId' => ''], 'UserName' => ''], 'SESSION' => ['AccountId' => '']]);
 		$file = 'extends:' . $directory . '/system/template/index__login.tpl|' . $directory . '/system/template/include/input.tpl';

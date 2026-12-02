@@ -1,5 +1,19 @@
 <?php
 return [
+	'admin__file' => [
+		'file_upload_label' => 'Upload images',
+		'file_upload_help' => 'Multiple images allowed: JPG, PNG, GIF, WebP and AVIF.',
+		'file_upload_button' => 'Upload',
+		'file_upload_error' => 'Upload failed',
+		'file_id' => 'ID',
+		'file_image' => 'Image',
+		'file_active' => 'Active',
+		'file_url' => 'URL',
+		'file_size' => 'Size',
+		'file_extension' => 'File extension',
+		'file_delete' => 'Delete (when saved)',
+		'file_save' => 'Save',
+	],
 	'admin__user_group' => [
 		'group_new' => 'New group',
 		'group_id' => 'Group ID (optional)',

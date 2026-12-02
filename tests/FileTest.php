@@ -2,6 +2,7 @@
 namespace fremeo\core\tests;
 
 use fremeo\core\File;
+use fremeo\core\Container;
 use PHPUnit\Framework\TestCase;
 use phploader\CData;
 use Symfony\Component\Filesystem\Filesystem;
@@ -10,7 +11,7 @@ class FileTest extends TestCase {
 
 	private string $tmp;
 	private string $oldCwd;
-	private array $C;
+	private Container $C;
 
 	protected function setUp(): void {
 		$this->tmp = sys_get_temp_dir() . '/fremeo_file_' . uniqid();
@@ -25,11 +26,13 @@ class FileTest extends TestCase {
 			'Extension' => ['Type' => 'text'],
 		]]);
 
-		$this->C = ['Filesystem' => new Filesystem(), 'fremeo/test' => ['CData' => $db]];
+		$this->C = new Container();
+		$this->C->set('Filesystem', new Filesystem());
+		$this->C->set('CData', $db, 'fremeo/test');
 	}
 
 	protected function tearDown(): void {
-		$this->C = []; // DB-Dateihandles freigeben (Windows)
+		unset($this->C);
 		gc_collect_cycles();
 		chdir($this->oldCwd);
 		(new Filesystem())->remove($this->tmp);
@@ -127,7 +130,7 @@ class FileTest extends TestCase {
 			'Size'      => ['Type' => 'number'],
 			'Extension' => ['Type' => 'text'],
 		]]);
-		$this->C['fremeo/other'] = ['CData' => $other];
+		$this->C->set('CData', $other, 'fremeo/other');
 
 		mkdir("{$this->tmp}/data/fremeo~other/file", 0777, true);
 		file_put_contents("{$this->tmp}/data/fremeo~other/file/{$id}.jpg", 'x');

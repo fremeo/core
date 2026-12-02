@@ -14,10 +14,13 @@ class BuilderAdminTest extends TestCase {
 		mkdir($tmp);
 		try {
 			$smarty = new \Smarty();
+			$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
+			$smarty->registerPlugin(\Smarty::PLUGIN_MODIFIER, 'strstr', 'strstr');
+			$smarty->setTemplateDir(__DIR__ . '/../system/template');
 			$smarty->setCompileDir($tmp);
 			$policy = new \Smarty_Security($smarty);
 			$policy->secure_dir = [dirname(__DIR__)];
-			$policy->php_functions = ['md5', 'count', 'explode', 'strpos', 'str_replace', 'trim', 'in_array', 'date', 'isset', 'empty', 'json_decode'];
+			$policy->php_functions = ['md5', 'count', 'explode', 'strpos', 'str_replace', 'trim', 'in_array', 'date', 'isset', 'empty', 'json_decode', 'json_encode'];
 			$policy->php_modifiers = ['in_array', 'strlen', 'strstr'];
 			$smarty->enableSecurity($policy);
 			$smarty->assign('D', ['R' => $R, 'C' => ['Security' => new class {

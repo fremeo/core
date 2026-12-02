@@ -92,6 +92,8 @@ class AdminLinkListTest extends TestCase {
 		$security->SecurityActive = false;
 		$C->set('Security', $security);
 		$smarty = new \Smarty();
+		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
+		$smarty->setTemplateDir(__DIR__ . '/../system/template');
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
 		$smarty->assign('D', [

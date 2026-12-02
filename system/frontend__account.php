@@ -1,5 +1,5 @@
 <?php
-
+/*
 if ( !($_SESSION['UserId']??null) ) {
 	header("Location: ./");
 } 
@@ -27,4 +27,10 @@ elseif (1 || !($_SESSION['AccountId']??null) ) {
 else {
 	$F['ACCOUNT']['W'][0]['Active'] = 1;
 	$F['ACCOUNT']['W'][0]['ID'] = $_SESSION['AccountId'];
+}
+*/
+
+if (!($_SESSION['UserId'] ?? null)) {
+	header("Location: ./");
+	exit;
 }

@@ -98,12 +98,13 @@
 			</script>
 		{elseif $p.type == 'fileinput'}
 			{*
-				Natives Datei-Feld (Bootstrap 5 form-control). Parameter: name, multiple, accept (z.B. 'image/*'), help, required, readonly.
+				Natives Datei-Feld (Bootstrap 5 form-control). Parameter: name, multiple, accept (z.B. 'image/*'), help, required, readonly, queue, upload_token.
 				Der name muss ein Top-Level-Name sein (kein D[...]), damit $_FILES['name'] direkt an $C['modul']['File']->add() übergeben werden kann.
 				Das Formular braucht enctype="multipart/form-data".
 			*}
-			{* in einer Zeile, da {strip} Zeilenumbrüche zwischen Attributen entfernt *}
+			{if $p.queue}<div class="file-upload-queue" data-upload-queue="1" data-upload-token="{$p.upload_token|escape}">{/if}
 			<input type="file" class="form-control" id="file_{md5($p.name)}" name="{$D.C.Security->registerSecurityD($p.name)}{if $p.multiple}[]{/if}" {if $p.multiple}multiple {/if}{if $p.accept}accept="{$p.accept|escape}" {/if}{if $p.required}required {/if}{if $p.readonly}disabled {/if}>
+			{if $p.queue}<span class="img-progress small" role="status" hidden></span><progress class="img-progressbar w-100" max="100" value="0" aria-label="Upload-Fortschritt" hidden></progress></div>{/if}
 			{if $p.help}<div class="form-text">{$p.help}</div>{/if}
 		{elseif $p.type == 'image'}
 			{*
@@ -374,23 +375,7 @@
 			type="checkbox" {if $p.value && $p.value > 0}checked{/if}>
 			
 		{elseif $p.type ==  'number'}
-			<input type="number" ischanged="0" 
-			{if $p.title}title="{$p.title}"{/if}
-			{if $p.step}step="{$p.step}"{/if}
-			{if $p.pattern}pattern="{$p.pattern}"{*onkeyup="this.value = this.value.replace(/[A-Za-z]{3}/g, '')"*}{/if}
-			{if $p.max}pattern="{$p.max}"{/if}
-			{if $p.min}pattern="{$p.min}"{/if}
-			{if $p.required}required{/if}
-				{if !$p.readonly}
-			onmouseout="input_onmouseout(this);{$p.onmouseout}" 
-			onfocusout="input_onmouseout(this);{$p.onfocusout}" 
-			onchange="this.value = parseFloat(this.value.replace(/,/, '.'));{$p.onchange}"
-			{else}
-				readonly="readonly"
-			{/if}
-			lang="en-150"
-			onkeyup="{$p.onkeyup}"
-			id="{md5($p.name)}" class="form-control" style="text-align:right;{$p.style}" {if $p.maxlength}maxlength='{$p.maxlength}'{/if} placeholder="{$p.placeholder}" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
+			<input type="number"{if !$p.always_submit} ischanged="0"{/if}{if $p.title} title="{$p.title}"{/if}{if $p.step} step="{$p.step|escape}"{/if}{if $p.pattern} pattern="{$p.pattern}"{/if}{if isset($p.max) && $p.max !== ''} max="{$p.max|escape}"{/if}{if isset($p.min) && $p.min !== ''} min="{$p.min|escape}"{/if}{if $p.required} required{/if}{if !$p.readonly} onmouseout="{if !$p.always_submit}input_onmouseout(this);{/if}{$p.onmouseout}" onfocusout="{if !$p.always_submit}input_onmouseout(this);{/if}{$p.onfocusout}" onchange="this.value = parseFloat(this.value.replace(/,/, '.'));{$p.onchange}"{else} readonly="readonly"{/if} lang="en-150" onkeyup="{$p.onkeyup}" id="{if $p.id}{$p.id|escape}{else}{md5($p.name)}{/if}" class="form-control" style="text-align:right;{$p.style}"{if $p.maxlength} maxlength='{$p.maxlength}'{/if} placeholder="{$p.placeholder}" name="{$D.C.Security->registerSecurityD($p.name)}" value="{$p.value}">
 			<style>
 			input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none;margin: 0;}
 			input[type=number] { -moz-appearance:textfield;}
@@ -493,7 +478,7 @@
 			var form = widget.closest('form');
 			if (!form || form.dataset.imageQueueInitialized) return;
 			form.dataset.imageQueueInitialized = '1';
-			var groups = [], pending = [], done = 0, running = false, started = false, active = null;
+			var groups = [], pending = [], context = [], action = 'save', done = 0, running = false, started = false, active = null;
 			function progress() {
 				groups.forEach(function(group) {
 					var selected = group.files.length > 0;
@@ -502,8 +487,8 @@
 					if (!selected) return;
 					group.status.textContent = group.done + '/' + group.files.length;
 					group.bar.value = group.done / group.files.length * 100;
-					group.plus.hidden = true;
-					group.badge.classList.add('d-none');
+					if (group.plus) group.plus.hidden = true;
+					if (group.badge) group.badge.classList.add('d-none');
 				});
 			}
 			function leaving(event) { event.preventDefault(); event.returnValue = ''; }
@@ -512,15 +497,19 @@
 				event.stopImmediatePropagation();
 				if (running) return;
 				if (!started) {
-					groups = Array.from(form.querySelectorAll('.img-input')).filter(function(field) {
-						return field.querySelector('.img-file');
+					action = form.querySelector('[name="R[ACTION]"]')?.value || 'save';
+					context = Array.from(form.querySelectorAll('[data-upload-context][name]:not(:disabled)')).map(function(input) {
+						return [input.name, input.value];
+					});
+					groups = Array.from(form.querySelectorAll('.img-input, .file-upload-queue')).filter(function(field) {
+						return field.querySelector('.img-file, input[type="file"]');
 					}).map(function(field) {
-						var input = field.querySelector('.img-file'), errorText = field.imageUploadError;
+						var input = field.querySelector('.img-file, input[type="file"]'), errorText = field.imageUploadError;
 						if (!errorText) {
 							errorText = document.createElement('div');
 							errorText.className = 'img-upload-error small text-danger';
 							errorText.setAttribute('role', 'alert');
-							field.nextElementSibling.after(errorText);
+							field.after(errorText);
 							field.imageUploadError = errorText;
 						}
 						return { input: input, files: input.disabled ? [] : Array.from(input.files), done: 0,
@@ -564,8 +553,11 @@
 					while (done < pending.length) {
 						var entry = pending[done], data = new FormData();
 						active = entry.group;
-						data.set('R[ACTION]', 'save');
+						data.set('R[ACTION]', action);
 						data.set('R[UploadOnly]', '1');
+						context.forEach(function(input) {
+							data.append(input[0], input[1]);
+						});
 						data.set('R[FileModified]', JSON.stringify({ [entry.file.name.toLowerCase()]: entry.file.lastModified }));
 						data.append(entry.name, entry.file);
 						await send(data, 1);
@@ -579,7 +571,7 @@
 					active.errorText.hidden = false;
 					active.errorText.textContent = 'Upload gestoppt' + (started && pending[done] ? ' bei ' + pending[done].file.name : '') + ': ' + error.message
 						+ ' (' + active.done + ' / ' + active.files.length + ' hochgeladen). Speichern versucht den verbleibenden Upload erneut.';
-					console.error('Bilder-Upload:', error);
+					console.error('Upload:', error);
 				} finally {
 					running = false;
 					controls.forEach(function(input, index) {
@@ -590,6 +582,7 @@
 			}, true);
 		}
 		function initImageInputs(root) {
+			root.querySelectorAll('.file-upload-queue[data-upload-queue="1"]').forEach(initImageUploadQueue);
 			root.querySelectorAll('.img-input').forEach(function(widget) {
 				if (widget.dataset.init) return;
 				widget.dataset.init = 1;

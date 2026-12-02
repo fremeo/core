@@ -82,6 +82,10 @@ Normale Funktionsmodule liefern Seiteninhalte, bestimmen dadurch aber nicht das
 Theme. Themes werden grundsaetzlich nur von Modulen mit Composer-Typ `template`
 bereitgestellt. Core ist als Basisanbieter die ausdrueckliche Ausnahme und wird
 fuer die Theme-Aufloesung wie ein Template-Anbieter behandelt.
+Module duerfen nicht von einem Template-Modul abhaengen; nur ein Child-Template
+darf das von ihm erweiterte Template-Modul als Abhaengigkeit deklarieren.
+Funktionsmodule koennen allgemein angebotene Smarty-Bloecke erweitern, ohne ein
+bestimmtes Template-Modul vorauszusetzen.
 
 ## 2. Template-Wurzel und gemeinsame Dokumentstruktur
 

@@ -75,10 +75,11 @@ class AdminLanguageVariableListTest extends TestCase {
 
 	public function testPartialSaveAndDefaultRestoration(): void {
 		$db = $this->C['fremeo/core']['CData'];
-		$db->set_object($this->values([
+		$seed = $this->values([
 			'DE' => ['I18N' => ['D' => ['title' => ['Value' => 'Alt']]]],
 			'EN' => ['I18N' => ['D' => ['title' => ['Value' => 'Keep']]]],
-		]));
+		]);
+		$db->set_object($seed);
 		$R = $this->page(['fremeo/core' => $this->values(['DE' => ['I18N' => ['D' => ['title' => ['Value' => 'Neu']]]]])], 'POST');
 		$this->assertSame(['DE' => 'Neu', 'EN' => 'Keep'], $R['LanguageRows']['fremeo/core']['title']);
 		$R = $this->page(['fremeo/core' => $this->values(['DE' => ['I18N' => ['D' => ['title' => ['Value' => 'Standard']]]]])], 'POST');
@@ -86,9 +87,10 @@ class AdminLanguageVariableListTest extends TestCase {
 	}
 
 	public function testOverridesRemainAvailableAfterReactivation(): void {
-		$this->C['fremeo/core']['CData']->set_object($this->values([
+		$seed = $this->values([
 			'DE' => ['I18N' => ['D' => ['title' => ['Value' => 'Behalten']]]],
-		]));
+		]);
+		$this->C['fremeo/core']['CData']->set_object($seed);
 		$this->modules['fremeo/core']['Active'] = 0;
 		$this->assertSame([], $this->page(['fremeo/core' => $this->values([
 			'DE' => ['I18N' => ['D' => ['title' => '__DELETE__']]],
@@ -98,10 +100,11 @@ class AdminLanguageVariableListTest extends TestCase {
 	}
 
 	public function testDeletionRemovesOverridesInAllLanguagesOnlyOnPost(): void {
-		$this->C['fremeo/core']['CData']->set_object($this->values([
+		$seed = $this->values([
 			'DE' => ['I18N' => ['D' => ['custom' => ['Value' => 'Deutsch']]]],
 			'FR' => ['I18N' => ['D' => ['custom' => ['Value' => 'French']]]],
-		]));
+		]);
+		$this->C['fremeo/core']['CData']->set_object($seed);
 		$posted = ['fremeo/core' => $this->values(['DE' => ['I18N' => ['D' => ['custom' => '__DELETE__']]]])];
 		$this->assertArrayHasKey('custom', $this->page($posted)['LanguageRows']['fremeo/core']);
 		$this->assertArrayNotHasKey('custom', $this->page($posted, 'POST')['LanguageRows']['fremeo/core']);
@@ -111,9 +114,10 @@ class AdminLanguageVariableListTest extends TestCase {
 	}
 
 	public function testMissingValuesCanBecomeOverridesAndResetOrStayExplicitlyBlank(): void {
-		$this->C['fremeo/core']['CData']->set_object($this->values([
+		$seed = $this->values([
 			'DE' => ['I18N' => ['D' => ['new_key' => ['Missing' => 1, 'Source' => 'example.tpl']]]],
-		]));
+		]);
+		$this->C['fremeo/core']['CData']->set_object($seed);
 		$this->assertTrue($this->page()['LanguageMeta']['fremeo/core']['new_key']['DE']['Missing']);
 		$R = $this->page(['fremeo/core' => $this->values([
 			'DE' => ['I18N' => ['D' => ['new_key' => ['Value' => '<u>{$name|escape}</u>']]]],
@@ -139,6 +143,8 @@ class AdminLanguageVariableListTest extends TestCase {
 		$security->SecurityActive = false;
 		$this->C->set('Security', $security);
 		$smarty = new \Smarty();
+		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
+		$smarty->setTemplateDir(__DIR__ . '/../system/template');
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
 		$smarty->assign('D', ['C' => $this->C, 'R' => [

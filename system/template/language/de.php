@@ -1,5 +1,19 @@
 <?php
 return [
+	'admin__file' => [
+		'file_upload_label' => 'Bilder hochladen',
+		'file_upload_help' => 'Mehrere Bilder möglich: JPG, PNG, GIF, WebP und AVIF.',
+		'file_upload_button' => 'Hochladen',
+		'file_upload_error' => 'Upload fehlgeschlagen',
+		'file_id' => 'ID',
+		'file_image' => 'Bild',
+		'file_active' => 'Aktiv',
+		'file_url' => 'URL',
+		'file_size' => 'Größe',
+		'file_extension' => 'Dateiendung',
+		'file_delete' => 'Löschen (erst beim Speichern)',
+		'file_save' => 'Speichern',
+	],
 	'admin__user_group' => [
 		'group_new' => 'Neue Gruppe',
 		'group_id' => 'Gruppen-ID (optional)',

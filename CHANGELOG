@@ -1,5 +1,13 @@
 # Changelog
 #0.0.12
+~ Englische Sprachtexte fuer die Dateiverwaltung ergaenzt.
+~ Modulregel: Template-Abhaengigkeiten nur fuer Child-Templates des jeweiligen Eltern-Templates.
+! Account-Bereich prueft wieder die Anmeldung, ohne einen Core-Account zu ermitteln oder anzulegen.
+! Zahleneingaben geben konfigurierte min- und max-Grenzen als HTML-Attribute aus, einschliesslich Null; always_submit sendet den Wert auch unveraendert.
+~ Gemeinsame Upload-Warteschlange aus input.tpl auch fuer fileinput verwenden; Dateiverwaltung nutzt sie statt eines eigenen Uploadskripts.
+~ Dateiverwaltung: themefaehiger Tabellenkopf und Speicheraktion in der festen unteren Admin-Leiste.
+~ Admin-Seiten nicht auf den AJAX-Standard des Workspace umstellen; keine Rueckfrage zur Umstellung.
+~ Dateiverwaltung laedt Bilder einzeln hoch und umgeht so die PHP-Grenze fuer Dateien pro Request; Auswahl und Dateiendungen sind auf Bildformate begrenzt.
 ~ Einheitliche, barrierefrei beschriftete Bearbeiten- und Loeschen-Symbole fuer Listen und Tabellen in den Entwicklungsrichtlinien festgelegt.
 ~ Benutzer- und Gruppenbearbeitung verwenden R[ACTION] fuer Anlegen und Speichern und vereinfachte Datenpfade.
 + Benutzergruppen anlegen, bearbeiten und nach Bestaetigung beim Speichern loeschen; optionale Gruppen-ID und Auswahl von Seitenrechten.

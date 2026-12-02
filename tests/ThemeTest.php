@@ -528,7 +528,12 @@ class ThemeTest extends TestCase {
 		$script = "$root/run.php";
 		$this->fs->dumpFile($script, '<?php define("PROJECT_ROOT", ' . var_export("$root/", true) . ');'
 			. 'ini_set("session.save_path", PROJECT_ROOT);'
-			. '$_REQUEST = ["D" => ["MODULE" => ["D" => json_decode($argv[1], true)]], "R" => ["ACTION" => "save"]];'
+			. 'require ' . var_export(dirname(__DIR__, 3) . '/autoload.php', true) . ';'
+			. '$security = new \fremeo\core\Security(); $sd = [];'
+			. 'foreach (json_decode($argv[1], true) as $id => $module) {'
+			. '$path = "D[MODULE][D][$id][SETTING][D][sample][Value]";'
+			. '$security->registerSecurityD($path); $sd[$security->getSecurityD($path)] = $module["SETTING"]["D"]["sample"]["Value"]; }'
+			. '$_REQUEST = ["SD" => $sd, "R" => ["ACTION" => "save"]];'
 			. '$_SERVER["REQUEST_METHOD"] = "POST";'
 			. 'require ' . var_export(dirname(__DIR__) . '/init.php', true) . ';'
 			. '$result = ["Modules" => array_keys($D["MODULE"]["D"]), "Init" => $R["InitOrder"]];'
@@ -864,6 +869,8 @@ class ThemeTest extends TestCase {
 			$this->assertSame('fremeo/frontend:basic__dark_mode', $R['SETTING_VIEW']['Template']['Children']['Frontend']['Items'][0]['Value']);
 			$smarty = new \Smarty();
 			$smarty->setCompileDir("{$this->tmp}/real/compile");
+			$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
+			$smarty->addPluginsDir(__DIR__ . '/../system/core/smarty_plugin');
 			$smarty->addTemplateDir(__DIR__ . '/../system/template');
 			$smarty->error_reporting = E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED & ~E_USER_DEPRECATED;
 			$policy = new \Smarty_Security($smarty);

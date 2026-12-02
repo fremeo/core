@@ -1,7 +1,7 @@
 {block name="inner_body"}
 
-<form method="post" enctype="multipart/form-data">
-	<div class="sticky-top bg-white" style="z-index: 1000;">
+<form method="post" enctype="multipart/form-data" id="fileUploadForm">
+	<div class="sticky-top bg-body-tertiary" style="z-index: 1000;">
 		<ul class="nav nav-tabs">
 		{foreach from=$D.R.FileModules item="kMOD"}
 			{$MOD = $D.MODULE.D[$kMOD]}
@@ -18,20 +18,22 @@
 		</ul>
 	</div>
 	<div id="gallery_upload" class="tab-content p-3 border border-top-0 invisible" >
-		<input type="hidden" name="D[ACTION]" value='upload'>
-		<input type="hidden" name="R[activeModuleId]" value=''>
+		<input type="hidden" name="R[ACTION]" value='upload'>
+		<input type="hidden" name="R[activeModuleId]" value='' data-upload-context>
 		<div class="row g-2 align-items-end">
 			<div class="col-md">
-				<label class="form-label" for="file_{md5('file')}"><i class="fa-solid fa-upload"></i> Dateien hochladen</label>
-				{input p=['type'=>'fileinput', 'name'=>'file', 'multiple'=>1, 'help'=>'Mehrere Dateien möglich. Ausführbare Dateien (z.B. PHP) werden abgelehnt.']}
+				<label class="form-label" for="file_{md5('file')}"><i class="fa-solid fa-upload"></i> {i18n key="file_upload_label"}</label>
+				{capture assign="fileUploadHelp"}{i18n key="file_upload_help"}{/capture}
+				{input p=['type'=>'fileinput', 'name'=>'file', 'multiple'=>1, 'accept'=>'.jpg,.jpeg,.png,.gif,.webp,.avif', 'help'=>$fileUploadHelp, 'queue'=>1, 'upload_token'=>$D.R.FileListUploadToken]}
 			</div>
 			<div class="col-md-auto">
-				{input p=['type'=>'submit', 'label'=>'Hochladen', 'class'=>'btn-primary']}
+				{capture assign="fileUploadLabel"}{i18n key="file_upload_button"}{/capture}
+				{input p=['type'=>'submit', 'label'=>$fileUploadLabel, 'class'=>'btn-primary']}
 			</div>
 		</div>
 	</div>
 </form>
-	<form method="post">
+	<form method="post" id="file-list-form">
 		<input type="hidden" name="D[ACTION]" value='save'>
 		<input type="hidden" name="R[activeModuleId]" value=''>
 
@@ -42,12 +44,12 @@
 		<table class="table">
 			<thead>
 				<tr>
-				<th scope="col">Id</th>
-				<th scope="col">Pic</th>
-				<th scope="col">Active</th>
-				<th scope="col">URL</th>
-				<th scope="col">Size</th>
-				<th scope="col">Extension</th>
+				<th scope="col">{i18n key="file_id"}</th>
+				<th scope="col">{i18n key="file_image"}</th>
+				<th scope="col">{i18n key="file_active"}</th>
+				<th scope="col">{i18n key="file_url"}</th>
+				<th scope="col">{i18n key="file_size"}</th>
+				<th scope="col">{i18n key="file_extension"}</th>
 				<th scope="col"></th>
 				</tr>
 			</thead>
@@ -62,7 +64,7 @@
 					<td>{$FIL.Extension}</td>
 					<td class="text-end">
 						<input type="hidden" class="file-delete-id" name="R[delete][{$kMOD}][]" value="{$kFIL}" disabled>
-						<button type="button" class="btn btn-outline-danger btn-sm file-delete" title="Löschen (erst beim Speichern)"><i class="fa-solid fa-trash"></i></button>
+						<button type="button" class="btn btn-outline-danger btn-sm file-delete" title="{i18n key='file_delete'}" aria-label="{i18n key='file_delete'}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
 					</td>
 				</tr>
 			{/foreach}
@@ -71,14 +73,21 @@
 			</div>
 			{/foreach}
 		</div>
-		<button type="submit" class="btn btn-primary btn-sm">Save</button>
 	</form>
 	<script>
+		{literal}
 		// Delete-Button: Zeile ausblenden und zum Löschen markieren, entfernt wird erst beim Speichern
 		$('.file-delete').on('click', function() {
 			var row = $(this).closest('tr');
 			row.find('.file-delete-id').prop('disabled', false);
 			row.addClass('d-none');
 		});
+		{/literal}
 	</script>
+{/block}
+
+{block name="inner_footer"}
+	<div class="bg-body-tertiary border-top p-2 d-flex flex-wrap gap-2">
+		<button type="submit" form="file-list-form" class="btn btn-primary btn-sm">{i18n key="file_save"}</button>
+	</div>
 {/block}
