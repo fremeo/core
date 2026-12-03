@@ -1,4 +1,7 @@
 # Changelog
+#0.0.13
++ 404-Plan und Resolver-Test zum Verhalten gleichnamiger Eltern- und Child-Seiten ergaenzt.
+~ Template-Konzept und Theme-Test an die bereinigte, aktivierte Frontend-main.css angepasst.
 #0.0.12
 ~ Englische Sprachtexte fuer die Dateiverwaltung ergaenzt.
 ~ Modulregel: Template-Abhaengigkeiten nur fuer Child-Templates des jeweiligen Eltern-Templates.

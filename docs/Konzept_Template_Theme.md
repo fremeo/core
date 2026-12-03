@@ -278,9 +278,9 @@ den Inhalt am gleichen relativen Pfad. Fonts und Bilder behalten ihre Pfade.
 `_custom.css` ist fuer das generierte Custom CSS reserviert.
 
 Die ehemals in der gemeinsamen Dokumentvorlage verlinkten Bibliotheken liegen
-lokal und versioniert in beiden Basis-Themes. Die zuvor mit `media="bogus"`
-deaktivierte Legacy-Datei `main.css` bleibt zur Wahrung des bisherigen Verhaltens
-deaktiviert. Das fuer die Gestaltung aktive Backend-CSS liegt separat in
+lokal und versioniert in beiden Basis-Themes. Die Legacy-Datei `main.css` des
+Core bleibt deaktiviert; die Frontend-Datei wurde von ihren Legacy-Regeln
+bereinigt und fuer Frontend-Styles aktiviert. Das fuer die Gestaltung aktive Backend-CSS liegt separat in
 `css/admin.css` und verwendet Bootstrap-Farbvariablen.
 
 ## 7. Einstellungen und Custom CSS
@@ -652,8 +652,8 @@ auswaehlbar; eine Besucher-/Session-Auswahl gehoert noch nicht zu dieser Etappe.
 Die bisher extern oder ueber alte Pfade im gemeinsamen Dokument geladenen
 CSS-/JS-Dateien sind in die Theme-Quellen uebernommen und ueber den neuen
 Veroeffentlichungspfad eingebunden. Bereits vorhandene lokale Bibliotheksdateien
-werden wiederverwendet. Die bisher deaktivierte Legacy-Datei `main.css` bleibt
-mit `media="bogus"` inaktiv; ihre Regeln werden durch den Umzug nicht aktiviert.
+werden wiederverwendet. Die Legacy-Datei `main.css` des Core bleibt inaktiv;
+die Frontend-Datei enthaelt nach Bereinigung nur aktive Frontend-Styles.
 
 ### Pruefung von Etappe 2
 

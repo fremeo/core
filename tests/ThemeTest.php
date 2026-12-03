@@ -260,6 +260,31 @@ class ThemeTest extends TestCase {
 		$this->assertCount(2, $theme['Layers']);
 	}
 
+	public function testConcretePagesAreNotInheritedFromTheirParentModule(): void {
+		$parent = "{$this->tmp}/frontend/system/template/frontend__error.404.tpl";
+		$child = "{$this->tmp}/frontend__addon/system/template/frontend__error.404.tpl";
+		$this->fs->dumpFile($parent, '{block name="body" append}parent 404{/block}');
+		$this->fs->dumpFile($child, '{block name="body" append}child 404{/block}');
+		$this->C['Setting']->set('test/frontend', 'theme', 'test/frontend__addon:basic');
+		$chain = $this->template->getExtends($this->D['MODULE']['D'], 'test/frontend__addon', 'frontend__error.404');
+		$this->assertContains($child, $chain['tpl']);
+		$this->assertNotContains($parent, $chain['tpl']);
+	}
+
+	public function testSelectedChildCanExtendTheParentErrorPageUsingASubRoot(): void {
+		$this->fs->dumpFile("{$this->tmp}/frontend/system/template/frontend__error.404.tpl",
+			'{block name="body"}{block name="error_content"}parent 404{/block}{/block}');
+		$this->fs->dumpFile("{$this->tmp}/frontend__addon/system/template/error.404__error.404.tpl",
+			'{block name="error_content" append} child 404{/block}');
+		$this->C['Setting']->set('test/frontend', 'theme', 'test/frontend__addon:basic');
+		$chain = $this->template->getExtends($this->D['MODULE']['D'], 'test/frontend', 'frontend__error.404');
+		$this->assertContains("{$this->tmp}/frontend__addon/system/template/error.404__error.404.tpl", $chain['tpl']);
+		$smarty = new \Smarty();
+		$smarty->setCompileDir("{$this->tmp}/compile");
+		$smarty->assign('D', ['R' => ['Theme' => ['ColorScheme' => 'light', 'Assets' => ['css' => []]]]]);
+		$this->assertStringContainsString('parent 404 child 404', $smarty->fetch($chain['extends']));
+	}
+
 	public function testThemeOnlyChildAndIndependentSiblingThemes(): void {
 		$this->fs->remove("{$this->tmp}/frontend__addon/system/template/frontend__frontend.tpl");
 		$this->theme('frontend__addon', 'basic__photo', [], []);
@@ -949,9 +974,14 @@ class ThemeTest extends TestCase {
 				$originalSize = array_sum(array_map(fn ($entry) => filesize($this->diskPath($entry['Url'])), $R['Theme']['Assets']['css']));
 				$optimized = $template->publishTheme($template->resolveTheme($chain['tpl']), "{$this->tmp}/public/theme", '/application/');
 				$this->assertNotSame($R['Theme']['Hash'], $optimized['Hash']);
-				$this->assertCount(3, $optimized['Assets']['css']);
-				$this->assertSame('bogus', $optimized['Assets']['css'][1]['Media']);
+				$this->assertCount($id === 'fremeo/core' ? 3 : 1, $optimized['Assets']['css']);
+				if ($id === 'fremeo/core') {
+					$this->assertSame('bogus', $optimized['Assets']['css'][1]['Media']);
+				}
 				$css = file_get_contents($this->diskPath($optimized['Assets']['css'][0]['Url']));
+				if ($id === 'fremeo/frontend') {
+					$this->assertStringContainsString('.component-navigation', $css);
+				}
 				$this->assertStringContainsString('../vendor/font-awesome/7.0.1/webfonts/fa-solid-900.woff2', $css);
 				$this->assertStringContainsString('../vendor/jquery-ui/1.14.2/images/ui-icons_444444_256x240.png', $css);
 				$this->assertStringContainsString('Bootstrap  v5.3.8', $css);
