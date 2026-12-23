@@ -1,5 +1,6 @@
 # Changelog
 #0.0.13
+~ PHPUnit-Ergebnisdatei von Git ausschliessen.
 ~ Dokumentation zu Gastrechten und Tests oeffentlicher PHP-Endpunkte ergaenzt.
 ~ Tabellen-IDs standardmaessig als Kopiersymbol mit ID-Tooltip darstellen.
 ~ Admin-Navigation behaelt ihren Kompaktzustand beim Neuladen innerhalb der Browser-Tab-Session.
