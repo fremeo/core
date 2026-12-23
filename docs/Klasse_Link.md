@@ -44,3 +44,16 @@ $C['Link']->getById($id);               $C['Link']->getBySeo(['blog/a', 'blog/b'
 * Das Feld `ModuleId` ist im globalen Pattern (`init.php`) auskommentiert und wird daher nicht gespeichert; `rename()` liest es mit `?? null`. Das Modul steckt auch in `ToURL` (`R[ModuleId]`).
 * `$C['fremeo/core']['Link']` wird in `admin__link.list.php` und `admin__page.edit.php` verwendet, ist in `init.php` aber auskommentiert – dort `$C['Link']` verwenden.
 * Tests: `tests/LinkTest.php`.
+
+## Suche in der SEO-Linkverwaltung
+
+`admin__link.list` bietet oberhalb der Modul-Tabs eine Suche nach `FromURL`.
+Ohne Platzhalter wird die vollstaendige SEO-URL exakt verglichen; `*` entspricht
+dem SQL-LIKE-Platzhalter `%`. Eingegebene `%`, `_` und Backslashes bleiben
+woertliche Zeichen. Eine leere Suche zeigt alle Links.
+Die Platzhaltersuche nutzt einfaches LIKE und benoetigt CData ab Version 2.17.
+Der Suchfilter gilt fuer alle Module und deren Trefferzahlen in den Tabs;
+auch inaktive Links werden angezeigt. Beim Speichern bleibt die Suche erhalten.
+Die Suche aendert weder Links noch deren Zuordnungen. Alte Links mit nicht mehr
+gueltigem Modulziel belegen ihre SEO-URL weiterhin und stehen im Tab der
+Datenbank, in der sie gespeichert sind.

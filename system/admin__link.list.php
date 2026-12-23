@@ -1,6 +1,6 @@
 <?php
 
-if(($D['ACTION']??null) == 'save') {
+if(($R['ACTION']??null) == 'save') {
 
 	// Zu löschende Links je Modul: R[delete][<ModulId>][] = Link-ID (die Tabelle zeigt die Links je Modul, jedes Modul hat seine eigene Datenbank)
 	foreach((array)($R['delete'] ?? []) AS $kMOD => $ids) {
@@ -27,15 +27,28 @@ $C['fremeo/page']['CData']->set_object($d1);
 
 #Todo: muss in die Link Klasse verschoben werden.
 #Durchlaufe alle Module und hole die Link Einträge
-$f['LINK'] = [];
+$f = ['LINK' => []];
+$R['LinkSearch'] = (string)($R['LinkSearch'] ?? '');
+if ($R['LinkSearch'] !== '') {
+	if (str_contains($R['LinkSearch'], '*')) {
+		$f['LINK']['W'][0]['FromURL']['LIKE'] = strtr($R['LinkSearch'], [
+			'\\' => '\\\\', '%' => '\\%', '_' => '\\_', '*' => '%',
+		]);
+	} else {
+		$f['LINK']['W'][0]['FromURL']['='] = $R['LinkSearch'];
+	}
+}
 # Nur Module mit eigener Datenbank (keine Bibliotheken, type "library"); die Liste der anzuzeigenden Module geht über $R an das Template ($D.R.LinkModules)
 $R['LinkModules'] = [];
+$R['LinkCounts'] = [];
 if(!empty($D['MODULE']['D'])) {
 	foreach((array)$D['MODULE']['D'] AS $kMOD => $MOD) {
 		if(($MOD['Type'] ?? 'module') === 'library' || !isset($C[$kMOD]['CData'])) continue;
 
+		unset($D['MODULE']['D'][$kMOD]['LINK']);
 		$C[$kMOD]['CData']->get_object($D['MODULE']['D'][$kMOD],$f);
 		$R['LinkModules'][] = $kMOD;
+		$R['LinkCounts'][$kMOD] = count($D['MODULE']['D'][$kMOD]['LINK']['D'] ?? []);
 	}
 }
 #print_r($D['MODULE']['D']['fremeo/page']);

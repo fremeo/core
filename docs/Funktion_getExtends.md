@@ -49,3 +49,14 @@ Bei neu erkannten PHP-Fallbacks steht die Core-`system/index.php` mit der
 Rechteprüfung auch dann am Anfang, wenn keine Root-Vorlage vorhanden ist.
 Weiterhin wird das Recht der angeforderten Seite geprüft, nicht das Recht
 einer Elternebene. Die Verkettung führt keine Rechtevererbung ein.
+
+Ein bewusst oeffentlicher Endpunkt benoetigt daher ein Gastrecht fuer die
+angeforderte Seite. Die Standardinstallation vergibt der Gastgruppe das
+Wildcard-Recht `index__` fuer `index__*`; alternativ kann die konkrete Seite
+freigegeben sein. Die Rechte koennen installationsabhaengig abweichen und das
+Modul muss aktiv sein. Die Gastfreigabe ersetzt keine endpunktspezifischen
+Schutzmechanismen, etwa die Signaturpruefung eines Webhooks.
+
+Endpunkte mit der vorgesehenen HTTP-Methode ohne Anmeldung ueber die
+tatsaechliche Route pruefen. Insbesondere belegt eine Login-Weiterleitung oder
+eine HTML-Antwort nicht die erfolgreiche Ausfuehrung eines JSON-Endpunkts.

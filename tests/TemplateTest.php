@@ -84,6 +84,8 @@ class TemplateTest extends TestCase {
 		$this->assertStringContainsString('link.title = menu ? "" : label', $js);
 		$this->assertStringContainsString('menu.style.left = link.getBoundingClientRect().right', $js);
 		$this->assertStringContainsString('setTimeout(closeFlyout, 200)', $js);
+		$this->assertStringContainsString('sessionStorage.getItem("fremeo.admin.sidebar.compact")', $js);
+		$this->assertStringContainsString('sessionStorage.setItem("fremeo.admin.sidebar.compact"', $js);
 		$this->assertStringNotContainsString('id="workspace-action-bar"', $html);
 		$this->assertStringNotContainsString('id="admin-action-bar"', $html);
 	}

@@ -629,7 +629,8 @@ HTTP 503 statt eines unvollstaendigen Layouts.
 
 Die Admin-Sidebar nutzt Bootstrap Collapse fuer Untermenues im ausgeklappten
 Navigationsbaum. Der Schalter in der oberen Leiste wechselt zur schmalen Icon-Leiste;
-bei Eintraegen ohne Untermenue zeigen native Hover-Titel die Namen.
+der Zustand bleibt beim Neuladen in der Browser-Tab-Session erhalten.
+Bei Eintraegen ohne Untermenue zeigen native Hover-Titel die Namen.
 Untermenues oeffnen dort bei Hover, Fokus oder
 Klick als seitliche Fenster. Diese sind an die Viewport-Hoehe begrenzt und scrollbar.
 Ein kleines Admin-Skript steuert nur Kompaktmodus und Flyout-Positionierung;

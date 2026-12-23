@@ -3,6 +3,17 @@ document.addEventListener("DOMContentLoaded", function () {
 	const toggle = document.getElementById("toggleSidebar");
 	if (sidebar && toggle) {
 		let closeTimer;
+		const setCompact = function (compact) {
+			sidebar.classList.toggle("is-compact", compact);
+			toggle.setAttribute("aria-expanded", String(!compact));
+			toggle.title = compact ? "Navigation erweitern" : "Navigation verkleinern";
+			toggle.setAttribute("aria-label", toggle.title);
+		};
+		try {
+			setCompact(sessionStorage.getItem("fremeo.admin.sidebar.compact") === "1");
+		} catch (error) {
+			setCompact(false);
+		}
 		const closeFlyout = function () {
 			clearTimeout(closeTimer);
 			sidebar.querySelectorAll(".sidebar-flyout").forEach(function (menu) {
@@ -13,10 +24,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		};
 		toggle.addEventListener("click", function () {
 			closeFlyout();
-			const compact = sidebar.classList.toggle("is-compact");
-			toggle.setAttribute("aria-expanded", String(!compact));
-			toggle.title = compact ? "Navigation erweitern" : "Navigation verkleinern";
-			toggle.setAttribute("aria-label", toggle.title);
+			const compact = !sidebar.classList.contains("is-compact");
+			setCompact(compact);
+			try {
+				sessionStorage.setItem("fremeo.admin.sidebar.compact", compact ? "1" : "0");
+			} catch (error) {}
 		});
 		sidebar.querySelectorAll(".sidebar > .nav > .nav-item").forEach(function (item) {
 			const link = item.querySelector(":scope > .nav-link");

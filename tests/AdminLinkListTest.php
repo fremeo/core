@@ -40,8 +40,8 @@ class AdminLinkListTest extends TestCase {
 	/** Führt die Seite wie ein Klick auf "Speichern" aus. */
 	private function save(array $delete): void {
 		$C = &$this->C;
-		$D = ['ACTION' => 'save', 'MODULE' => ['D' => ['fremeo/a' => [], 'fremeo/b' => []]]];
-		$R = ['delete' => $delete];
+		$D = ['MODULE' => ['D' => ['fremeo/a' => [], 'fremeo/b' => []]]];
+		$R = ['ACTION' => 'save', 'delete' => $delete];
 		(function () use (&$C, &$D, &$R) {
 			include __DIR__ . '/../system/admin__link.list.php';
 		})();
@@ -84,6 +84,41 @@ class AdminLinkListTest extends TestCase {
 		$this->assertSame(['sicher'], $this->seoList('fremeo/a'));
 	}
 
+	public function testSearchFiltersEveryModuleAndItsCount(): void {
+		$a = new Link($this->C['fremeo/a']['CData']);
+		$b = new Link($this->C['fremeo/b']['CData']);
+		foreach (['schalter', 'schalter_1', 'funkschalter', 'schalter/unterpunkt', 'schalter%_\\ende'] as $seo) {
+			$a->createOne($seo, 'p', 'fremeo/a');
+		}
+		$b->createOne('schalter', 'p', 'fremeo/b');
+		$b->createOne('modul', 'p', 'fremeo/b');
+		$inactive = ['LINK' => ['D' => [$b->id('schalter') => ['Active' => 0]]]];
+		$this->C['fremeo/b']['CData']->set_object($inactive);
+		$cases = [
+			'schalter' => [['schalter'], ['schalter']],
+			'shalter' => [[], []],
+			'schalter*' => [['schalter', 'schalter_1', 'schalter/unterpunkt', 'schalter%_\\ende'], ['schalter']],
+			'*schalter' => [['schalter', 'funkschalter'], ['schalter']],
+			'schalter_*' => [['schalter_1'], []],
+			'schalter%_\\*' => [['schalter%_\\ende'], []],
+			"x' OR '1'='1" => [[], []],
+			'' => [['schalter', 'schalter_1', 'funkschalter', 'schalter/unterpunkt', 'schalter%_\\ende'], ['schalter', 'modul']],
+		];
+		$C = &$this->C;
+		$D = ['MODULE' => ['D' => ['fremeo/a' => [], 'fremeo/b' => []]]];
+		foreach ($cases as $search => $expected) {
+			$R = ['LinkSearch' => $search];
+			(function () use (&$C, &$D, &$R) {
+				include __DIR__ . '/../system/admin__link.list.php';
+			})();
+			$this->assertSame(['fremeo/a', 'fremeo/b'], $R['LinkModules']);
+			foreach (['fremeo/a', 'fremeo/b'] as $index => $module) {
+				$this->assertEqualsCanonicalizing($expected[$index], array_column($D['MODULE']['D'][$module]['LINK']['D'] ?? [], 'FromURL'), $search);
+				$this->assertSame(count($expected[$index]), $R['LinkCounts'][$module], $search);
+			}
+		}
+	}
+
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
 	public function testTemplateUsesThemeColorsAndSeparateFooter(): void {
 		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
@@ -92,17 +127,27 @@ class AdminLinkListTest extends TestCase {
 		$security->SecurityActive = false;
 		$C->set('Security', $security);
 		$smarty = new \Smarty();
-		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
 		$smarty->setTemplateDir(__DIR__ . '/../system/template');
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
-		$smarty->assign('D', [
-			'C' => $C, 'R' => ['LinkModules' => ['fremeo/a', 'fremeo/b']],
+		$D = [
+			'C' => $C, 'R' => ['LinkModules' => ['fremeo/a', 'fremeo/b'], 'LinkCounts' => ['fremeo/a' => 1, 'fremeo/b' => 0], 'LinkSearch' => '<test>'],
 			'MODULE' => ['D' => [
+				'fremeo/core' => ['Active' => 1, 'INFO' => [
+					'Type' => 'core', 'ModulDir' => dirname(__DIR__), 'DataDir' => $this->tmp,
+				]],
 				'fremeo/a' => ['LINK' => ['COUNT' => 1, 'D' => ['test' => ['Active' => 1, 'FromURL' => '<test>', 'ToURL' => 'R[Page]=test']]]],
 				'fremeo/b' => ['LINK' => ['COUNT' => 0, 'D' => []]],
 			]],
-		]);
+		];
+		$core = new CData(['DB' => ['FILENAME' => $this->tmp . '/core.db', 'FILENAME_C' => $this->tmp . '/core_c.db']]);
+		$core->registerPattern(require __DIR__ . '/../system/default/default.global.pattern.php');
+		$C->set('CData', $core, 'fremeo/core');
+		$C->set('Filesystem', new Filesystem());
+		$C->set('Template', new \fremeo\core\Template($C, $D));
+		$C->set('Smarty', $smarty);
+		(new \fremeo\core\LanguageVariable($C, $D))->configure($smarty);
+		$smarty->assign('D', $D);
 		$tpl = __DIR__ . '/../system/template/';
 		$html = $smarty->fetch("extends:{$tpl}index__index.tpl|{$tpl}index__admin.tpl|{$tpl}admin__link.list.tpl|{$tpl}include/input.tpl");
 		$smarty->clearAllAssign();
@@ -115,6 +160,11 @@ class AdminLinkListTest extends TestCase {
 		$this->assertStringContainsString('tab-pane fade show active', $html);
 		$this->assertStringContainsString('Keine Links vorhanden.', $html);
 		$this->assertStringContainsString('&lt;test&gt;', $html);
+		$this->assertStringContainsString('id="link-search-form"', $html);
+		$this->assertStringContainsString('name="R[LinkSearch]"', $html);
+		$this->assertStringContainsString('name="R[ACTION]" value="save"', $html);
+		$this->assertMatchesRegularExpression('/badge rounded-pill bg-danger">\s*0\s*<\/span>/', $html);
 		$this->assertLessThan(strpos($html, 'form="link-list-form"'), strpos($html, '</form>'));
+		unset($C['Template'], $C['Smarty'], $C['fremeo/core']['CData'], $D, $smarty, $C, $core);
 	}
 }

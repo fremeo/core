@@ -390,6 +390,18 @@
 			<button {if $p.class}class="btn {$p.class}"{/if} type="{$p.type}" 
 			{if $p.onclick}onclick="{$p.onclick} document.getElementById('{if $p.id}{$p.id}{else}{md5($p.name)}{/if}').setAttribute('ischanged', '1');"{/if}
 			>{$p.label}</button>
+		{elseif $p.type == 'password'}
+			<input type="password" ischanged="{if isset($p.ischanged)}{$p.ischanged}{else}0{/if}" {if $p.title}title="{$p.title|escape}"{/if}
+				{if $p.minlength}minlength="{$p.minlength|escape}"{/if}
+				{if !$p.readonly}onchange="input_onmouseout(this);{if $p.onchange}{$p.onchange}{/if}"{else}readonly="readonly"{/if}
+				id="{if $p.id}{$p.id|escape}{else}{md5($p.name)}{/if}"
+				class="form-control{if $p.ischanged} bg-warning-subtle border-warning{/if}{if $p.class} {$p.class|escape}{/if}{if $p.required} border-danger{/if}"
+				{if $p.required}required{/if}
+				{if $p.style}style="{$p.style|escape}"{/if}
+				{if $p.maxlength}maxlength="{$p.maxlength|escape}"{/if}
+				{if $p.placeholder}placeholder="{$p.placeholder|escape}"{/if}
+				autocomplete="new-password"
+				{if $p.name}name="{$D.C.Security->registerSecurityD($p.name)}"{/if}>
 		{else}
 			{*<div class="form-floating mb-2">*}
 

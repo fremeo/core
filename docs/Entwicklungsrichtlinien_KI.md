@@ -23,6 +23,7 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
 - **Immer prüfen, bevor "fertig" gemeldet wird:** `php -l`, dazu ein Lauf mit den echten Klassen (`CData`, `Container`, `Setting`, Smarty) und temporärer Datenbank. Was nicht geprüft werden konnte (Browser, JavaScript), wird so benannt.
 - Testskripte und temporäre Datenbanken liegen in `sys_get_temp_dir()` bzw. `%TEMP%`, nie im Projekt. Dauerhafte Tests gehören nach `<modul>/tests/`.
 - Bei unklarer Umsetzung immer vor der Aenderung nachfragen; Anforderungen nicht eigenmaechtig interpretieren und umsetzen.
+- Oeffentliche Endpunkte einschliesslich PHP-Seiten ohne Template laufen durch die zentrale Seitenrechtepruefung. Gastrecht fuer die angeforderte Seite und Modulaktivierung pruefen; die Standardinstallation erlaubt `index__*` ueber `index__`, abweichende Rechte sind moeglich. Unangemeldete HTTP-Aufrufe mit der benoetigten Methode testen und vorhandene Schutzmechanismen wie Webhook-Signaturpruefung erhalten. Einzelheiten: [Template- und PHP-Vererbung](Funktion_getExtends.md).
 
 ### Modulversionen und Releases
 
@@ -102,6 +103,7 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
   - `data-upload-queue` nur an Queue-Bildfeldern setzen, niemals am Formular: sonst erfassen die Selektoren auch normale Datei-Uploads wie Startbilder. Bildfelder akzeptieren Dateien auch per Drop; das ausgeloeste bubbling-change nutzt dieselbe Mengenpruefung und Dateidatumerfassung wie die Auswahl per Klick. Upload weiterhin beim Speichern.
   - Bei mehreren Bildfeldern pro Queue-Formular Fortschritt und Fehler pro Feld halten: normale Dateien nach bestaetigtem Formularrequest, Queue-Dateien je bestaetigter Einzelanfrage zaehlen. Keine Fortschrittsanzeige an Feldern ohne ausgewaehlte Dateien; Retry behaelt bereits bestaetigte Zaehler.
 - Optionen und Parameter eines Typs kommen aus der Config/dem Pattern und werden von der Seite **an `input` durchgereicht** (z.B. `'option' => $item.Meta.Options`).
+- `{input}` unterstuetzt `type=password`; gespeicherte Werte duerfen nicht als `value` an den Renderer gegeben oder im HTML ausgegeben werden. Leere Eingaben sind beim Speichern als "unveraendert" zu behandeln, falls das Feld ein vorhandenes Secret ersetzt.
 - Formulargebundene dynamische Properties: `type=file` mit `upload` nutzt einen nativen Mehrfach-Uploadnamen fuer `$_FILES` und einen registrierten Pattern-Wert (Datei-IDs mit `|`); die Seite speichert ueber ihren File-Dienst. `type=wysiwyg` nutzt die gemeinsame Werkzeugleiste, registrierte Namen und ein Sandbox-Iframe. Nach dynamischem Einfuegen `input_initialize(container)` aufrufen; kein separater editor-Modus.
 - Beim regulären Submit deaktiviert `input.tpl` unveränderte `ischanged`-Felder. Fehlende Felder bedeuten "unverändert"; eigene AJAX-Speicherwege sind gesondert zu prüfen. Eine geänderte `{input}`-Checkbox sendet standardmäßig `1` oder `0` über ein verborgenes Feld; eigene Optionen können davon abweichen.
 - AJAX-geladene Workspace-Seiten muessen sich auch nach `DOMContentLoaded` initialisieren. `input_initializeForms(container)` bindet den bestehenden Aenderungsfilter einmalig je Formular; keine zweite Filterlogik ergaenzen. Navigation und Abbrechen ersetzen nur den Inhaltsbereich.
@@ -113,6 +115,7 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
 
 ## 6. Löschen in Listen
 
+- Tabellen-IDs standardmaessig als Kopiersymbol statt als sichtbaren Text darstellen, sofern nichts anderes festgelegt ist: Hover zeigt die ID, Klick kopiert sie in die Zwischenablage. Symbolaktionen benoetigen eine zugaengliche Beschriftung.
 - Standard: Löschung bestätigen, Zeile ausblenden und erst beim Speichern ausführen. CData erhält den Datensatzwert `'__DELETE__'`; alternativ kann die Seite ein `__DELETE__=1`-Flag vor dem Speichern umwandeln. Verdeckte Änderungen am gelöschten Datensatz dürfen die Löschung nicht verhindern. Sofortige Löschaktionen nur bei entsprechender Anforderung.
 - Bearbeiten und Loeschen in Listen und Tabellen als reine Font-Awesome-Symbolaktionen darstellen: `fa-solid fa-pen` bzw. `fa-solid fa-trash`, ohne sichtbaren Aktionstext. Lokalisierte `aria-label` und `title` bezeichnen die Aktion; das Symbol erhaelt `aria-hidden="true"`.
 - Müssen weitere Sprachen/Varianten mitgelöscht werden, ergänzt die Seite die `__DELETE__`-Einträge vor `set_object` (Sprachvariablen: Löschen entfernt die Id in **allen** Sprachen der Modul-Datenbank).

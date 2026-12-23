@@ -1,5 +1,22 @@
 <?php
 return [
+	'admin__link' => [
+		'link_search_label' => 'SEO-URL suchen',
+		'link_search_button' => 'Suchen',
+		'link_search_help' => 'Exakte Suche in allen Modulen. * steht fuer beliebig viele Zeichen, z.B. schalter*.',
+		'link_select_all' => 'Alle Links dieses Moduls markieren',
+		'link_select_delete' => 'Link zum Loeschen markieren',
+		'link_id' => 'ID',
+		'link_active' => 'Aktiv',
+		'link_from_url' => 'SEO-URL',
+		'link_to_url' => 'Ziel-URL',
+		'link_delete' => 'Loeschen (erst beim Speichern)',
+		'link_delete_confirm' => 'Link wirklich loeschen? Das Loeschen erfolgt erst beim Speichern.',
+		'link_empty' => 'Keine Links vorhanden.',
+		'link_save' => 'Speichern',
+		'link_cancel' => 'Abbrechen',
+		'link_count' => 'Anzahl: {count}',
+	],
 	'admin__file' => [
 		'file_upload_label' => 'Bilder hochladen',
 		'file_upload_help' => 'Mehrere Bilder möglich: JPG, PNG, GIF, WebP und AVIF.',

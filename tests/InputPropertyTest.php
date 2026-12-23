@@ -74,6 +74,28 @@ class InputPropertyTest extends TestCase {
 	}
 
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
+	public function testPasswordInputNeverRendersItsValue(): void {
+		$path = 'D[PAYPAL_CONFIG][D][settings][ClientSecret]';
+		foreach ([true, false] as $hashing) {
+			$this->C['Security']->SecurityActive = $hashing;
+			$html = $this->render([
+				'type' => 'password',
+				'name' => $path,
+				'value' => 'secret-value-must-not-be-rendered',
+			]);
+			$document = new \DOMDocument();
+			@$document->loadHTML($html);
+			$input = $document->getElementsByTagName('input')->item(0);
+			$this->assertSame('password', $input->getAttribute('type'));
+			$this->assertFalse($input->hasAttribute('value'));
+			$this->assertSame('new-password', $input->getAttribute('autocomplete'));
+			$this->assertStringNotContainsString('secret-value-must-not-be-rendered', $html);
+			$name = $this->C['Security']->registerSecurityD($path);
+			$this->assertStringContainsString('name="' . $name . '"', $html);
+		}
+	}
+
+	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
 	public function testFileInputQueueIsOptionalAndPreservesRegisteredName(): void {
 		foreach ([true, false] as $hashing) {
 			$this->C['Security']->SecurityActive = $hashing;

@@ -1,5 +1,22 @@
 <?php
 return [
+	'admin__link' => [
+		'link_search_label' => 'Search SEO URL',
+		'link_search_button' => 'Search',
+		'link_search_help' => 'Exact search across all modules. * matches any number of characters, e.g. schalter*.',
+		'link_select_all' => 'Select all links in this module',
+		'link_select_delete' => 'Mark link for deletion',
+		'link_id' => 'ID',
+		'link_active' => 'Active',
+		'link_from_url' => 'SEO URL',
+		'link_to_url' => 'Target URL',
+		'link_delete' => 'Delete (when saved)',
+		'link_delete_confirm' => 'Delete this link? Deletion takes effect when you save.',
+		'link_empty' => 'No links found.',
+		'link_save' => 'Save',
+		'link_cancel' => 'Cancel',
+		'link_count' => 'Count: {count}',
+	],
 	'admin__file' => [
 		'file_upload_label' => 'Upload images',
 		'file_upload_help' => 'Multiple images allowed: JPG, PNG, GIF, WebP and AVIF.',

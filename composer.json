@@ -8,7 +8,7 @@
         "php": "^8.2",
         "ext-intl": "*",
         "phploader/smarty4life": "^v4.0",
-		"phploader/cdata": "^v2.0",
+		"phploader/cdata": "^v2.17",
         "symfony/filesystem": "^7.4 || ^8.0",
         "symfony/finder": "^7.4 || ^8.0",
         "intervention/image": "^3.11 || ^4.3",
