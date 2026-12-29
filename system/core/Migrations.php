@@ -40,6 +40,8 @@ class Migrations {
 	function findMigrationFile($migrationId) {
 		$migrationPath = "system/vendor/{$this->ModuleId}/system/migration";
 		if (is_dir($migrationPath)) {
+			$exactFile = $migrationId . '.php';
+			if (basename($exactFile) === $exactFile && is_file($migrationPath . '/' . $exactFile)) return $exactFile;
 			foreach (scandir($migrationPath) as $file) {
 				if (pathinfo($file, PATHINFO_EXTENSION) === 'php' && strpos($file, $migrationId) === 0) {
 					return $file;
@@ -52,32 +54,47 @@ class Migrations {
 	function runMigrationUp($migrationId) {
 		$migrationPath = "system/vendor/{$this->ModuleId}/system/migration/";
 		$migrationFile = $this->findMigrationFile($migrationId);
-		#Überprüfe ob die Migration bereits in der Datenbank gespeichert ist, wenn ja, dann nicht erneut ausführen.
-		$f['MIGRATION']['W'][0]['Id'] = [$migrationId];
-		$this->CData->get_object($_d, $f);
-		if (empty($_d['MIGRATION']['D'][$migrationId])) {
-
-			if (file_exists($migrationPath.$migrationFile)) {
+		if (!$this->isMigrationRecorded($migrationId, $migrationFile)) {
+			if ($migrationFile && file_exists($migrationPath.$migrationFile)) {
 				$D = &$this->D; #Damit die Migration auf die Daten zugreifen kann.
 				$migration = require $migrationPath.$migrationFile;
-				
-				#if (class_exists('Migration')) {
-					#$migration = new Migration($this->C);
-					if (method_exists($migration, 'up')) {
-						
-						$migration->up();
-						// Speichern in der Datenbank
-						$d['MIGRATION']['D'][$migrationId] = [
-							'File' => pathinfo($migrationPath.$migrationFile, PATHINFO_FILENAME),
-							'Timestamp' => time()
-						];
-						$this->CData->set_object($d);
-						return true;
-					}
-				#}
+				if (is_object($migration) && method_exists($migration, 'up')) {
+					$migration->up();
+					$d['MIGRATION']['D'][$migrationId] = [
+						'File' => pathinfo($migrationPath.$migrationFile, PATHINFO_FILENAME),
+						'Timestamp' => time()
+					];
+					$this->CData->set_object($d);
+					return true;
+				}
 			}
 		}
 		return false;
+	}
+
+	private function isMigrationRecorded($migrationId, $migrationFile): bool {
+		$f['MIGRATION']['W'][0]['Id'] = [$migrationId];
+		$this->CData->get_object($_d, $f);
+		if (!empty($_d['MIGRATION']['D'][$migrationId])) return true;
+		if ($migrationFile && preg_match('/\A([0-9]{14})_/', $migrationFile, $match) && $migrationId !== $match[1]) {
+			$legacyFilter['MIGRATION']['W'][0]['Id'] = [$match[1]];
+			$this->CData->get_object($legacy, $legacyFilter);
+			$recordedFile = $legacy['MIGRATION']['D'][$match[1]]['File'] ?? null;
+			return $recordedFile === $migrationFile || $recordedFile === substr($migrationFile, 0, -4);
+		}
+		return false;
+	}
+
+	/** Fuehrt offene Migrationen aus und verlangt einen gespeicherten Nachweis. */
+	function runPending(): array {
+		$executed = [];
+		foreach ($this->getMigrations() as $migrationId) {
+			if ($this->runMigrationUp($migrationId)) $executed[] = $migrationId;
+			if (!$this->isMigrationRecorded($migrationId, $this->findMigrationFile($migrationId))) {
+				throw new \RuntimeException("Migration konnte nicht ausgefuehrt oder nachgewiesen werden: {$this->ModuleId}/{$migrationId}");
+			}
+		}
+		return $executed;
 	}
 
 	function runMigrationDown($migrationId) {

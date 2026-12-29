@@ -33,13 +33,15 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
 - In `composer.json` kein eigenes Top-Level-Feld `version` eintragen, auch nicht bei Child-Templates. Composer leitet die Paketversion aus Git-Tags bzw. dem VCS-Stand ab; Versionsbedingungen unter `require` bleiben erhalten. Nach dem letzten GitHub-Tag die naechste fortlaufende Version im Changelog fuehren und alle weiteren Aenderungen bis zum naechsten Tag dort sammeln. Changelog-Version und Tag muessen uebereinstimmen (`0.1.5` / `v0.1.5`). Kompatibilitaetsgrenzen bei `0.x` pruefen. Bestehende Tags nicht verschieben.
 - Bei jeder Modulaenderung automatisch den zugehoerigen Changelog pflegen. Alle Module verwenden das Core-Format: Datei `CHANGELOG`, Versionsabschnitte `#<Version>` ohne Zusatz und `#Legende:` mit `+ Neu`, `- Entfernt`, `~ Überarbeitet`, `! Fehler`. Nur tatsaechliche Aenderungen dokumentieren; beim Release gemeinsam mit der passenden Modulversion vor dem Taggen committen.
 - Neue Migrationen als `<YYYYMMDDHHMMSS>_<Modulversion>_<beschreibung>.php` benennen. Die Modulversion entspricht dem Changelog-Abschnitt fuer die naechste Version nach dem letzten GitHub-Tag; der innerhalb des Moduls eindeutige Zeitstempel bleibt fuer die bestehende Sortierung vorne. Aeltere Migrationsdateien nicht nachtraeglich umbenennen. Jede neue Migration stellt neben `up()` auch ein die Aenderungen rueckgaengig machendes `down()` bereit; der Core-Rollbackdienst kann diese derzeit nicht ausfuehren.
+- Fuer die geplante Datenbankversionierung beruecksichtigt der KI-Assistent bei Aenderungen der modulbezogenen `default.pattern.php`-Struktur selbststaendig die Erhoehung von `extra.db_compatible_version` in der Modul-`composer.json` und eine zugehoerige Migration fuer SQLite `user_version`. Die Einfuehrung des Verfahrens und die Migration aelterer Backups sind noch nicht implementiert; Einzelheiten und Etappen stehen im [Backupplan](Plan_Datenbank_Backup.md).
+- Fehlt `extra.db_compatible_version` in der Modul-`composer.json`, gilt die Soll-Datenbankversion als `0`. Bei spaeteren Arbeiten am jeweiligen Modul ist der Eintrag nachzutragen; unlesbare oder ungueltige Metadaten bleiben Fehler.
 - Nutzt eine Aenderung neue Funktionen, Datenstrukturen oder Template-Bloecke einer zulaessigen Abhaengigkeit oder des Cores, dessen benoetigte Mindestversion unter `require` im abhaengigen Modul anheben. Erst die Abhaengigkeit veroeffentlichen, dann das abhaengige Modul; kompatible Obergrenzen beibehalten.
 - Vor Releases sicherstellen, dass Constraints keine funktional unzureichenden Versionen erlauben. Vorhandene Lock-Dateien passend aktualisieren und pruefen; `composer install` aktualisiert einen veralteten Lock-Stand nicht automatisch.
 - Vor jeder Veroeffentlichung die mitgelieferten deutschen Sprachtexte sinngemaess ins Englische uebersetzen und unter identischen Schluesseln in `system/template/language/en.php` des jeweiligen Moduls ergaenzen. ICU-Platzhalter und deren Bedeutung erhalten; englische Formulierungen und Pluralformen sprachgerecht waehlen.
 
 ## 2. Code-Stil (PHP)
 
-- Sprachvariablen folgen [Konzept_Sprachvariablen.md](Konzept_Sprachvariablen.md); jede Regel- oder Implementierungsaenderung muss dieses Dokument im selben Arbeitsschritt aktualisieren. Dienst `LanguageVariable` als Resolver, allgemeines Compiler-Plugin `{i18n key="..." values=[...]}` mit ICU/ext-intl, Ausgabesprache vorerst fest DE. HTML im Muster erlaubt, kein Smarty-Code; dynamische Textwerte automatisch HTML-escapen, Ausgabe in Attributen vollstaendig escapen. Statische Texte direkt ins Kompilat, dynamische ICU-Muster ebenfalls einbetten; keine Sprachabfrage beim Rendern. Keine zusaetzliche Syntaxpruefung beim Speichern oder Rechteverwaltung. Bei Aenderungen Kompilate und Ausgabecache leeren, keine Revisionen.
+- Sprachvariablen folgen [Konzept_Sprachvariablen.md](Konzept_Sprachvariablen.md); jede Regel- oder Implementierungsaenderung muss dieses Dokument im selben Arbeitsschritt aktualisieren. Dienst `LanguageVariable` als Resolver, allgemeines Compiler-Plugin `{i18n key="..." values=[...]}` mit ICU/ext-intl; Backend-Sprache nach Benutzerwahl oder Browser, Ersatzsprache EN. Das Frontend-Template bestimmt die Ausgabesprache vor der Resolver-Konfiguration; ohne Sprachdienst gilt EN. HTML im Muster erlaubt, kein Smarty-Code; dynamische Textwerte automatisch HTML-escapen, Ausgabe in Attributen vollstaendig escapen. Statische Texte direkt ins Kompilat, dynamische ICU-Muster ebenfalls einbetten; keine Sprachabfrage beim Rendern. Keine zusaetzliche Syntaxpruefung beim Speichern oder Rechteverwaltung. Bei Aenderungen Kompilate und Ausgabecache leeren, keine Revisionen.
 - Neue Projekte, Module und Seiten hinterlegen Oberflaechentexte direkt in `system/template/language/de.php` des zustaendigen Moduls und verwenden `{i18n}` statt fest eingebauter Texte; waehrend der Entwicklung genuegt Deutsch. Bei jeder erneuten Ueberarbeitung einer bestehenden Seite deren Texte mitpruefen und verbliebene fest eingebaute Texte in die Modul-Sprachdatei portieren. Keine pauschale Migration unberuehrter Seiten; vor Veroeffentlichung gilt die englische Uebersetzungspflicht.
 
 - Builder-Architektur und offene Entscheidungen stehen in [Konzept_Page_Builder.md](Konzept_Page_Builder.md). Bei jeder Builder-Aenderung oder -Erweiterung dieses Konzept im selben Arbeitsschritt korrigieren oder erweitern. Eine Core-Klasse `Builder` nur bei Bedarf; keine einmalig verwendeten oder trivialen internen Hilfsmethoden auslagern.
@@ -66,6 +68,7 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
   - Global: `$C->set('Smarty', ...)`, Zugriff `$C['Smarty']`.
   - Modulgebunden: `$C->set('Link', ..., '<vendor/modul>')`, Zugriff **nur** `$C['<vendor/modul>']['Link']`. Jedes Modul hat seine eigene Instanz mit eigener Datenbank, genau wie `CData` und `File`.
 - Modulgebundene Dienste **nie** zusätzlich global verfügbar machen und keinen "globalen Fallback" bauen. Das hebt die Modularität auf.
+- Fachlich relevante Fehler und andere zu protokollierende Anwendungsereignisse bei neuen und geaenderten Fehlerpfaden selbststaendig ueber `$C['<vendor/modul>']['Logger']` protokollieren; sichtbare Fehlermeldungen bleiben erhalten. Der Core verwendet Monolog und speichert sie mit Modul-ID in seiner Datenbank. PHP-Fehler werden nicht automatisch weitergeleitet; keine Geheimnisse oder unnoetigen personenbezogenen Daten in Lognachrichten oder Platzhalter aufnehmen.
 - Alle Module eines Dienstes: `$C->getAll('CData')` (liefert `[ModulId => Dienst]`, Libraries fehlen). Damit prüfen Funktionen modulübergreifend (z.B. SEO-Links in allen Datenbanken), geschrieben wird in die Datenbank des **aktiven** Moduls.
 - `$C` ist ein `Container`-Objekt, kein Array: kein `array_filter($C, ...)`, `foreach` nur über `getIterator()`/`getAll()`.
 - Einstellungen lesen/schreiben über `$C['Setting']->get('<vendor/modul>', '<id>')` bzw. `->set(...)`.
@@ -105,6 +108,13 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
 - Optionen und Parameter eines Typs kommen aus der Config/dem Pattern und werden von der Seite **an `input` durchgereicht** (z.B. `'option' => $item.Meta.Options`).
 - `{input}` unterstuetzt `type=password`; gespeicherte Werte duerfen nicht als `value` an den Renderer gegeben oder im HTML ausgegeben werden. Leere Eingaben sind beim Speichern als "unveraendert" zu behandeln, falls das Feld ein vorhandenes Secret ersetzt.
 - Formulargebundene dynamische Properties: `type=file` mit `upload` nutzt einen nativen Mehrfach-Uploadnamen fuer `$_FILES` und einen registrierten Pattern-Wert (Datei-IDs mit `|`); die Seite speichert ueber ihren File-Dienst. `type=wysiwyg` nutzt die gemeinsame Werkzeugleiste, registrierte Namen und ein Sandbox-Iframe. Nach dynamischem Einfuegen `input_initialize(container)` aufrufen; kein separater editor-Modus.
+- Beim WYSIWYG-Quelltextwechsel den Text nicht aus der HTML-Vorschau
+  zurueckschreiben; der Browser normalisiert dort HTML und Smarty-Ausdruecke.
+  Eingebettete Quelltexte fuer das aeussere `textarea` HTML-escapen.
+- Erkannter Smarty-Code, Skript- und Style-Bloecke sowie Inline-JavaScript
+  werden im WYSIWYG nur im Quelltext bearbeitet; die Vorschau ist
+  schreibgeschuetzt. Die Erkennung ist vorsichtig und kann mehrdeutige
+  geschweifte Klammern ebenfalls schuetzen. HTML-Inline-Styles bleiben erlaubt.
 - Beim regulären Submit deaktiviert `input.tpl` unveränderte `ischanged`-Felder. Fehlende Felder bedeuten "unverändert"; eigene AJAX-Speicherwege sind gesondert zu prüfen. Eine geänderte `{input}`-Checkbox sendet standardmäßig `1` oder `0` über ein verborgenes Feld; eigene Optionen können davon abweichen.
 - AJAX-geladene Workspace-Seiten muessen sich auch nach `DOMContentLoaded` initialisieren. `input_initializeForms(container)` bindet den bestehenden Aenderungsfilter einmalig je Formular; keine zweite Filterlogik ergaenzen. Navigation und Abbrechen ersetzen nur den Inhaltsbereich.
 - AJAX-Navigation im Workspace laesst die Browseradresse unveraendert. Speichern, Abbrechen und seitenbezogene AJAX-Anfragen verwenden die intern geladene Inhaltsadresse bzw. die Formularaktion, nicht `location.href`.
@@ -122,6 +132,16 @@ Ergänzend gilt [.github/Programmierleitfaden_Module.md](../../../../../.github/
 
 ## 7. Einstellungen, Sprachen, Konfigurationsdateien
 
+- Bei mehrsprachigen Inhaltsmodulen die moduluebergreifenden Regeln fuer
+  Sprachwechsel, SEO-URLs und englische Standardinhalte aus
+  [Plan_Mehrsprachigkeit.md](Plan_Mehrsprachigkeit.md) beachten. Die Regeln
+  beschreiben den Zielzustand; ihre Umsetzung erfolgt je Modul.
+- Ohne aktive URL der gewaehlten Sprache keine URL einer anderen Sprache und
+  keine Ersatz-Parameter-URL verwenden: Aufruf mit 404 beantworten, erkannte
+  Menueziele ausblenden. Inhaltsrueckfall aendert Sprache und URL nicht.
+- Fuer automatisch sprachrichtige Menueziele koennen Inhaltsmodule den
+  gemeinsamen `LanguageLinkProvider` als Modul-Dienst `LanguageLink`
+  registrieren; Inhalte und Veroeffentlichungspruefungen bleiben beim Modul.
 - Jedes Modul darf `system/default/default.config.php` liefern: `return ['SECTION' => $section, 'SETTING' => $setting]`.
   - `$setting[<id>] = ['InputType' => ..., 'Value' => <Standard>, 'Label' => ..., 'Description' => ..., 'Options' => ...]`.
   - `$section[<Tab>]['D'][<Gruppe>]['D'][...][<id>] = 1`: Sections sind **beliebig tief** verschachtelt, ein Array mit `D` ist eine Untergruppe, ein Skalar (`1`) ist eine Einstellung. Die erste Ebene wird als **Tab** dargestellt, tiefere als Gruppen (rekursive Smarty-`{function}`).

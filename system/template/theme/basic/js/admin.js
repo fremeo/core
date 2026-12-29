@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		const setCompact = function (compact) {
 			sidebar.classList.toggle("is-compact", compact);
 			toggle.setAttribute("aria-expanded", String(!compact));
-			toggle.title = compact ? "Navigation erweitern" : "Navigation verkleinern";
+			toggle.title = compact ? toggle.dataset.expandLabel : toggle.dataset.collapseLabel;
 			toggle.setAttribute("aria-label", toggle.title);
 		};
 		try {

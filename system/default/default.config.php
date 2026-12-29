@@ -2,6 +2,7 @@
 #$section['default']['D']['shop']['D'] = ['security_enable_hash_input_names'];
 $section['security']['D']['security_enable_hash_input_names'] = 1;
 $section['global']['D']['language']['D']['enable_languages'] = 1;
+$section['global']['D']['language']['D']['backend_languages'] = 1;
 
 $setting['security_enable_hash_input_names'] = [
             'InputType' => 'checkbox',
@@ -11,16 +12,19 @@ $setting['security_enable_hash_input_names'] = [
         ];
 $setting['enable_languages'] = [
             'InputType' => 'multiselect',
-            # "<ISO2>|<Bezeichnung>", der Wert ist die Liste der gewählten ISO2-Codes getrennt mit "|", z.B. "DE|EN" (Trennzeichen des multiselect in input.tpl)
-            'Options' => [
-                'DE|Deutsch', 'EN|English', 'FR|Français', 'ES|Español', 'IT|Italiano', 'PT|Português', 'NL|Nederlands',
-                'PL|Polski', 'CS|Čeština', 'SV|Svenska', 'DA|Dansk', 'TR|Türkçe', 'RU|Русский', 'UK|Українська',
-                
-            ],
+            # Der Wert enthaelt die gewaehlten Codes, getrennt mit "|", z.B. "DE|EN".
+            'Options' => fn ($C) => $C['LanguageCatalog']->getOptions(),
             'Value' => 'DE|EN',
             'Label' => 'Enable Language',
             'Description' => 'Languages that are available (language variables, ...). Multiple selection.',
         ];
+$setting['backend_languages'] = [
+	'InputType' => 'multiselect',
+	'Options' => fn ($C) => $C['LanguageCatalog']->getOptions(),
+	'Value' => 'DE|EN',
+	'Label' => 'Backend languages',
+	'Description' => 'Languages available for the backend. English must remain enabled.',
+];
 
 $section['Template']['D']['Core']['D']['theme'] = 1;
 $setting['theme'] = [

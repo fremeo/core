@@ -90,6 +90,69 @@ class TemplateTest extends TestCase {
 		$this->assertStringNotContainsString('id="admin-action-bar"', $html);
 	}
 
+	public function testAdminNavigationUsesSelectedLanguage(): void {
+		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
+		$smarty = new \Smarty();
+		$smarty->setCompileDir($this->tmp);
+		foreach (['de' => ['Benutzer', 'Einstellungen', 'Navigation erweitern'], 'en' => ['Users', 'Settings', 'Expand navigation']] as $locale => $expected) {
+			$groups = require __DIR__ . "/../system/template/language/$locale.php";
+			$plugin = new \Smarty_I18n($locale, static function ($key) use ($groups) {
+				foreach ($groups as $texts) if (array_key_exists($key, $texts)) return $texts[$key];
+				throw new \RuntimeException("Unknown language key: $key");
+			});
+			$smarty->unregisterPlugin(\Smarty::PLUGIN_COMPILER, 'i18n');
+			$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
+			$smarty->compile_id = $locale;
+			$html = $smarty->fetch(__DIR__ . '/../system/template/index__admin.tpl');
+			foreach ($expected as $text) $this->assertStringContainsString($text, $html);
+			$this->assertStringContainsString('data-expand-label=', $html);
+		}
+	}
+
+	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
+	public function testCoreSettingsUseBackendLanguageWithoutChangingOtherModuleLabels(): void {
+		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
+		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
+		$security = new \fremeo\core\Security();
+		$security->SecurityActive = false;
+		$this->C->set('Security', $security);
+		$smarty = new \Smarty();
+		$smarty->setCompileDir($this->tmp);
+		$smarty->addTemplateDir(__DIR__ . '/../system/template/');
+		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;
+		$items = [];
+		foreach (['backend_languages', 'theme_minify_css', 'theme_css_basic'] as $key) {
+			$items[] = ['Module' => 'fremeo/core', 'Key' => $key, 'Value' => '',
+				'Meta' => ['Label' => 'Original', 'Description' => 'Original description', 'InputType' => 'text', 'Options' => []]];
+		}
+		$items[] = ['Module' => 'test/other', 'Key' => 'theme_minify_css', 'Value' => '',
+			'Meta' => ['Label' => 'Other module label', 'Description' => 'Other module description', 'InputType' => 'text', 'Options' => []]];
+		$smarty->assign('D', ['C' => $this->C, 'R' => [
+			'SETTING_VIEW' => ['security' => ['Items' => $items]],
+			'SettingError' => [['Code' => 'backend_languages'], ['Code' => 'theme', 'Module' => '<module>']],
+		]]);
+		$tpl = __DIR__ . '/../system/template/';
+		foreach ([
+			'de' => ['Backend-Sprachen', 'CSS minimieren', 'Eigenes CSS: basic', 'Sicherheit', 'Englisch muss'],
+			'en' => ['Backend languages', 'Minify CSS', 'Custom CSS: basic', 'Security', 'English must'],
+		] as $locale => $expected) {
+			$groups = require __DIR__ . "/../system/template/language/$locale.php";
+			$plugin = new \Smarty_I18n($locale, static function ($key) use ($groups) {
+				foreach ($groups as $texts) if (array_key_exists($key, $texts)) return $texts[$key];
+				throw new \RuntimeException("Unknown language key: $key");
+			});
+			$smarty->unregisterPlugin(\Smarty::PLUGIN_COMPILER, 'i18n');
+			$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
+			$smarty->compile_id = $locale;
+			$html = $smarty->fetch("extends:{$tpl}index__index.tpl|{$tpl}index__admin.tpl|{$tpl}admin__setting.list.tpl|{$tpl}include/input.tpl");
+			foreach ($expected as $text) $this->assertStringContainsString($text, $html);
+			$this->assertStringContainsString('Other module label', $html);
+			$this->assertStringContainsString('Other module description', $html);
+			$this->assertStringContainsString('&lt;module&gt;', $html);
+			$this->assertStringNotContainsString('<module>', $html);
+		}
+	}
+
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
 	public function testSettingsFooterIsOutsideScrollableForm(): void {
 		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
@@ -304,6 +367,77 @@ class TemplateTest extends TestCase {
 			$output = ob_get_clean();
 		}
 		$this->assertSame('["core\/index","service\/io"]', $output);
+	}
+
+	public static function frontendLanguageSettingCases(): array {
+		return ['missing setting' => [false, 'EN'], 'declared setting' => [true, 'DE']];
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	#[\PHPUnit\Framework\Attributes\DataProvider('frontendLanguageSettingCases')]
+	public function testFrontendLanguageFallback(bool $hasSetting, string $expected): void {
+		if (!defined('PROJECT_ROOT')) define('PROJECT_ROOT', $this->tmp . '/');
+		if (!defined('SCRIPT_NAME')) define('SCRIPT_NAME', '/test/');
+		$db = new \phploader\CData(['DB' => ['FILENAME' => $this->tmp . '/core.db', 'FILENAME_C' => $this->tmp . '/cache.db']]);
+		$db->registerPattern(require __DIR__ . '/../system/default/default.global.pattern.php');
+		$templateDb = new \phploader\CData(['DB' => ['FILENAME' => $this->tmp . '/template.db', 'FILENAME_C' => $this->tmp . '/template-cache.db']]);
+		$templateDb->registerPattern(require __DIR__ . '/../system/default/default.global.pattern.php');
+		$frontend = $this->write('frontend', 'index__frontend.php', '<?php $R["Frontend"]["language"] ??= "DE";');
+		if ($hasSetting) {
+			(new Filesystem())->dumpFile($this->tmp . '/frontend/system/default/default.config.php', '<?php return ["SETTING" => ["frontend_languages" => ["Value" => "EN"]]];');
+		}
+		$this->write('page', 'frontend__article.php', '<?php $R["LanguageDuringPage"] = $R["Frontend"]["language"];');
+		$C = new Container();
+		$C->set('Filesystem', new Filesystem());
+		$C->set('CData', $db, 'fremeo/core');
+		$C->set('CData', $templateDb, 'test/frontend');
+		if ($hasSetting) {
+			$C->set('FrontendLanguage', new class {
+				public function resolve(array &$session, ?string $user, string $browser, ?string $choice): array {
+					return ['language' => 'DE', 'languages' => ['DE', 'EN'], 'language_error' => false];
+				}
+			}, 'test/frontend');
+		}
+		$C->set('CData', $db, 'test/page');
+		$C->set('Frontend', new class { public function get_navigation(&$data): void {} }, 'fremeo/frontend');
+		$C->set('Template', new class($frontend, $this->tmp) {
+			public function __construct(private string $frontend, private string $tmp) {}
+			public function getExtends(...$args): array {
+				return ['tpl' => ['template'], 'php' => [$this->frontend, $this->tmp . '/page/system/frontend__article.php'], 'extends' => 'template'];
+			}
+			public function resolveTheme(array $tpl): array { return ['Branch' => 'frontend', 'Template' => 'test/frontend']; }
+			public function getModuleInheritance(): array { return []; }
+			public function publishTheme(...$args): array { return []; }
+		});
+		$smarty = new class extends \Smarty {
+			public function display($template = null, $cache_id = null, $compile_id = null, $parent = null) {
+				$data = $this->getTemplateVars('D');
+				echo json_encode(['language' => $data['R']['Frontend']['language'], 'during' => $data['R']['LanguageDuringPage'], 'compile' => $this->compile_id]);
+			}
+		};
+		$C->set('Smarty', $smarty);
+		$_SESSION = [];
+		$R = ['Page' => 'frontend__article', 'ModuleId' => 'test/page'];
+		$D = ['MODULE' => ['D' => [
+			'fremeo/core' => ['Active' => 1, 'INFO' => ['Type' => 'core', 'CacheDir' => $this->tmp . '/']],
+			'test/frontend' => ['Active' => 1, 'INFO' => ['Type' => 'template', 'ModulDir' => $this->tmp . '/frontend']],
+			'test/page' => ['Active' => 1, 'INFO' => ['Type' => 'module']],
+		]], 'R' => &$R];
+		$C->set('Setting', new \fremeo\core\Setting($C, $D));
+		$C->set('LanguageVariable', new \fremeo\core\LanguageVariable($C, $D));
+		$F = [];
+		ob_start();
+		try {
+			include __DIR__ . '/../start.php';
+		} finally {
+			$output = ob_get_clean();
+		}
+		$result = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame($expected, $result['language']);
+		$this->assertSame($expected, $result['during']);
+		$this->assertStringStartsWith('language_' . ($hasSetting ? 'DE' : 'EN') . '_', $result['compile']);
+		unset($my_security_policy, $C, $D, $R, $db, $templateDb, $smarty);
+		gc_collect_cycles();
 	}
 
 	public function testRootSelectionStillAllowsATemplateProvidedRoot(): void {

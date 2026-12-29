@@ -3,8 +3,10 @@
 Status: Grundlage implementiert; neben dem Login verwenden inzwischen weitere
 Seiten die Uebersetzung. Bestehende Seiten werden bei ihrer naechsten
 Ueberarbeitung schrittweise umgestellt.
-Aktuelle Sprache und Ersatzsprache sind vorerst
-fest `DE`; eine spaetere Benutzerauswahl ist noch nicht angebunden.
+Im Backend richtet sich die Ausgabesprache nach Benutzerwahl oder
+Browsersprache; `EN` ist die Ersatzsprache. Das aktive Frontend-Template
+bestimmt die Sprache vor der Resolver-Konfiguration. Fehlt ein entsprechender
+Template-Dienst, gilt `EN`.
 
 ## 1. Verbindlichkeit und Pflege
 
@@ -43,8 +45,35 @@ Die Pflege ist eine Entwicklungsregel, kein zur Laufzeit erzeugtes Dokument.
   Gruppen dienen der Organisation und sind kein Bestandteil der Variablen-ID.
 - Die bestehende Datenbankadresse lautet
   `LANGUAGE.D[<ISO2>].I18N.D[<schluessel>].Value` in der jeweiligen Modul-Datenbank.
-- Aktivierte Sprachen stammen aus der Core-Einstellung `enable_languages`.
-  Intern Sprachcodes einheitlich normalisieren; Dateinamen bleiben kleingeschrieben.
+- Die bisherige Core-Einstellung `enable_languages` bleibt fuer bestehende
+  Modulpfade erhalten. `backend_languages` aktiviert unabhaengig davon
+  Backend-Sprachen; `EN` muss aktiviert bleiben. Die Sprachvariablenverwaltung
+  bietet die Vereinigung beider Listen an. Intern Sprachcodes einheitlich
+  normalisieren; Dateinamen bleiben kleingeschrieben.
+- Der globale Core-Dienst `LanguageCatalog` stellt die bisher in der
+  Core-Einstellung aufgefuehrten zweibuchstabigen Sprachcodes unabhaengig von
+  Aktivierung und vorhandenen Uebersetzungen bereit. `getCodes()` liefert die
+  Codes; `getOptions($displayLanguage)` liefert Multiselect-Optionen mit
+  ICU-Sprachnamen in der gewuenschten Anzeigesprache und gegebenenfalls der
+  Eigenbezeichnung. Fehlt ein Name, dient der Code als Ersatz. Die bestehende
+  Einstellungsansicht zeigt die Namen in der aktuellen Backend-Sprache.
+- `fremeo/frontend` und `nirgendheim/frontend-focusbox` bieten jeweils die
+  unabhaengige Einstellung `frontend_languages` mit Dateistandard `EN` und
+  einen Sprachumschalter in der Kopfzeile. Die Auswahl wird in der Session
+  gespeichert; Profile werden dadurch nicht veraendert. Ohne Auswahl gilt
+  eine aktivierte Browsersprache, sonst `EN`. Beim Anmelden hat die
+  gespeicherte Profil-Sprache Vorrang vor der bisherigen Gastwahl; ein spaeterer
+  Wechsel bleibt sitzungsbezogen. Ist die Profil- oder Sitzungssprache im
+  aktiven Template nicht aktiviert, gilt `EN`.
+  Die Seitenbearbeitung von `fremeo/page` verwendet die Sprachenliste des
+  aktiven Frontend-Templates; weitere Inhaltsmasken und die
+  Sprachvariablenverwaltung sind noch nicht entsprechend umgestellt.
+- `USER.LanguageId` speichert eine persoenliche Sprachwahl. Fuer Backend,
+  Workspace und Login gilt: aktive Benutzerwahl vor Browserpraeferenz, sonst
+  `EN`; eine deaktivierte Benutzerwahl faellt unmittelbar auf `EN` zurueck.
+  Ein leeres Benutzerfeld verwendet die Browserpraeferenz. Die Benutzerverwaltung
+  bietet die aktivierten Backend-Sprachen an. Beim Wechsel der angemeldeten
+  Identitaet wird die gespeicherte Sprache auch im Frontend beruecksichtigt.
 - Vererbung, Resolver-Anbindung und die Unterscheidung automatisch erfasster
   Eintraege von bewussten Ueberschreibungen werden durch den Core-Dienst
   `LanguageVariable` bereitgestellt.
@@ -147,10 +176,13 @@ Zuerst die gesamte Quellenkette fuer die gewuenschte Sprache pruefen.
 Erst wenn dort kein wirksamer Eintrag existiert, dieselbe Kette fuer die
 konfigurierte Standardsprache pruefen. Eine Uebersetzung der gewuenschten
 Sprache hat Vorrang vor einer Ueberschreibung in der Standardsprache.
-Die Standardsprache ist derzeit fest `DE`, unabhaengig von der Reihenfolge
-aktivierter Sprachen. `configure()` nimmt eine Ausgabesprache entgegen; die
-Anwendung uebergibt bis zur spaeteren Benutzeranbindung ebenfalls fest `DE`.
-Bei einer spaeteren konfigurierbaren Ersatzsprache diese Stelle mitanpassen.
+Der Core uebergibt fuer Backend, Workspace und Login `EN` als Ersatzsprache,
+auch bei bestehenden Installationen. Im Frontend ruft der Core den Dienst des
+aktiven Templates auf und uebergibt dessen Sprache mit `EN` als Ersatz; ohne
+Template-Dienst gilt `EN`. Die autorisierte Builder-Vorschau verwendet ihre
+Vorschausprache auch fuer die Resolver-Konfiguration.
+`configure()` nimmt Ausgabe- und Ersatzsprache entgegen. Beide sind Teil des
+Kompilatkontexts.
 
 ## 6. Fehlende Schluessel und leere Werte
 

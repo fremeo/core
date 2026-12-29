@@ -32,21 +32,24 @@
 										<td>
 											{input p=['name' => "D[MODULE][D][{$kMOD}][LANGUAGE][D][{$iso}][I18N][D][{$id}][Value]", 'type' => 'textarea', 'value' => $value|escape]}
 											{$meta = $D.R.LanguageMeta[$kMOD][$id][$iso]|default:[]}
-											{if $meta.Missing|default:false}<span class="badge text-bg-warning" title="{$meta.Source|escape}">Uebersetzung fehlt</span>
-											{elseif $meta.Override|default:false}<span class="badge text-bg-secondary">Individuell</span>{/if}
+											{if $meta.Missing|default:false}<span class="badge text-bg-warning" title="{$meta.Source|escape}">{i18n key="language_missing"}</span>
+											{elseif $meta.Override|default:false}<span class="badge text-bg-secondary">{i18n key="language_custom"}</span>{/if}
 											<input type="hidden" class="lang-resetflag" name="{$D.C.Security->registerSecurityD("D[MODULE][D][{$kMOD}][LANGUAGE][D][{$iso}][I18N][D][{$id}][Reset]")|escape}" value="1" disabled>
-											<button type="button" class="btn btn-outline-secondary btn-sm lang-reset" data-default="{$meta.Default|default:''|escape}">Standard</button>
+											<button type="button" class="btn btn-outline-secondary btn-sm lang-reset" data-default="{$meta.Default|default:''|escape}">{i18n key="language_reset"}</button>
 											<input type="hidden" class="lang-emptyflag" name="{$D.C.Security->registerSecurityD("D[MODULE][D][{$kMOD}][LANGUAGE][D][{$iso}][I18N][D][{$id}][Empty]")|escape}" value="1" disabled>
-											<button type="button" class="btn btn-outline-secondary btn-sm lang-empty">Leer</button>
+											<button type="button" class="btn btn-outline-secondary btn-sm lang-empty">{i18n key="language_empty"}</button>
 										</td>
 									{/foreach}
 									<td class="text-end">
 										<input type="hidden" class="lang-delflag" name="{$D.C.Security->registerSecurityD("D[MODULE][D][{$kMOD}][LANGUAGE][D][{$D.R.LanguageIsos[0]}][I18N][D][{$id}]")|escape}" value="__DELETE__" disabled>
-										<button type="button" class="btn btn-outline-danger btn-sm lang-delete" title="Löschen (erst beim Speichern)" aria-label="Sprachvariable loeschen"><i class="fa-solid fa-trash"></i></button>
+										{capture assign="languageDeleteTitle"}{i18n key="language_delete_title"}{/capture}
+										{capture assign="languageDelete"}{i18n key="language_delete"}{/capture}
+										{capture assign="languageDeleteConfirm"}{i18n key="language_delete_confirm"}{/capture}
+										<button type="button" class="btn btn-outline-danger btn-sm lang-delete" title="{$languageDeleteTitle|escape}" aria-label="{$languageDelete|escape}" data-confirm="{$languageDeleteConfirm|escape}"><i class="fa-solid fa-trash"></i></button>
 									</td>
 								</tr>
 							{foreachelse}
-								<tr><td colspan="{count($D.R.LanguageIsos)+2}" class="text-body-secondary">Keine Sprachvariablen vorhanden.</td></tr>
+								<tr><td colspan="{count($D.R.LanguageIsos)+2}" class="text-body-secondary">{i18n key="language_no_variables"}</td></tr>
 							{/foreach}
 						</tbody>
 					</table>
@@ -70,7 +73,7 @@
 			cell.find('.lang-emptyflag').prop('disabled', false);
 		});
 		$('.lang-delete').on('click', function() {
-			if (!confirm('Sprachvariable wirklich loeschen? Das Loeschen erfolgt erst beim Speichern.')) return;
+			if (!confirm(this.dataset.confirm)) return;
 			var tr = $(this).closest('tr');
 			tr.find(':input').prop('disabled', true); // Wert nicht mitsenden, nur das Lösch-Flag
 			tr.find('.lang-delflag').prop('disabled', false);
@@ -83,13 +86,13 @@
 {block name="inner_footer"}
 	<div class="bg-body-tertiary border-top p-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
 		<div class="d-flex gap-2">
-			<button type="submit" form="language-list-form" class="btn btn-primary btn-sm">Speichern</button>
-			<a class="btn btn-outline-secondary btn-sm" href="?R[Page]=admin__languagevariable.list&amp;R[ModuleId]=fremeo/core">Abbrechen</a>
+			<button type="submit" form="language-list-form" class="btn btn-primary btn-sm">{i18n key="user_save"}</button>
+			<a class="btn btn-outline-secondary btn-sm" href="?R[Page]=admin__languagevariable.list&amp;R[ModuleId]=fremeo/core">{i18n key="user_cancel"}</a>
 		</div>
 		<div class="text-body-secondary">
 			{$languageCount = 0}
 			{foreach $D.R.LanguageRows as $rows}{$languageCount = $languageCount + count($rows)}{/foreach}
-			Anzahl: {$languageCount}
+			{i18n key="user_count" values=['count' => $languageCount]}
 		</div>
 	</div>
 {/block}

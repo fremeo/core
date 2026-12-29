@@ -12,14 +12,16 @@ class LanguageVariable {
 	private array $rows = [];
 	private array $theme = [];
 	private string $language = 'DE';
+	private string $fallbackLanguage = 'DE';
 
 	public function __construct(private Container $C, array &$D) {
 		$this->D = &$D;
 	}
 
-	public function configure(Smarty $smarty, array $theme = [], string $language = 'DE'): void {
+	public function configure(Smarty $smarty, array $theme = [], string $language = 'DE', string $fallbackLanguage = 'DE'): void {
 		$this->language = strtoupper($language);
-		if (!preg_match('/^[A-Z]{2}$/D', $this->language)) {
+		$this->fallbackLanguage = strtoupper($fallbackLanguage);
+		if (!preg_match('/^[A-Z]{2}$/D', $this->language) || !preg_match('/^[A-Z]{2}$/D', $this->fallbackLanguage)) {
 			throw new RuntimeException('Ungueltige Sprache: ' . $language);
 		}
 		$this->providers = $this->C['Template']->getModuleInheritance();
@@ -42,7 +44,7 @@ class LanguageVariable {
 		}
 		$this->theme = $theme;
 		$smarty->compile_id = 'language_' . $this->language . '_' . hash('sha256', json_encode([
-			$theme['Branch'] ?? '', $theme['Template'] ?? '', $this->providers,
+			$theme['Branch'] ?? '', $theme['Template'] ?? '', $this->providers, $this->fallbackLanguage,
 		], JSON_THROW_ON_ERROR));
 		require_once __DIR__ . '/smarty_plugin/compiler.i18n.php';
 		$plugin = new \Smarty_I18n(strtolower($this->language), [$this, 'resolveTemplate']);
@@ -86,7 +88,7 @@ class LanguageVariable {
 			$chain = $this->providers[$selected]['Chain'];
 		}
 		$chain = array_reverse($chain);
-		foreach (array_unique([$this->language, 'DE']) as $language) {
+		foreach (array_unique([$this->language, $this->fallbackLanguage]) as $language) {
 			foreach ($chain as $provider) {
 				if (!isset($this->rows[$provider])) {
 					$filter = ['LANGUAGE' => ['I18N' => []]];

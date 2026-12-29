@@ -339,13 +339,14 @@
 			
 
 				<div class="btn-group">
-					<button type="button" class="btn" title="HTML-Quelltext" aria-label="HTML-Quelltext" onclick="$('.{md5($p.name)}_Only4Editor').toggle();$('.{md5($p.name)}_edit').toggle();$('.{md5($p.name)}_code').toggle();"><i class="fa fa-code"></i></button>
+					<button type="button" class="btn" data-editor-source-toggle title="HTML-Quelltext" aria-label="HTML-Quelltext" onclick="$('.{md5($p.name)}_Only4Editor').toggle();$('.{md5($p.name)}_edit').toggle();$('.{md5($p.name)}_code').toggle();"><i class="fa fa-code"></i></button>
 				</div>
 
 				{if $p.help}
 				<span class="btn" title="{$p.help}">&#xf128;</span>
 				{/if}
 			</div>
+			<small data-editor-code-protected class="text-body-secondary" role="status" hidden>{i18n key='input_editor_code_protected'}</small>
 			<div class="resizable wysiwyg-content" style="padding:0px;margin:0px;height:100px;position:relative;{if $p.style}{$p.style}{/if}">
 				
 				<iframe sandbox="allow-same-origin" style="min-height:100px;height:100%;display:;width:100%;overflow:auto;" width="100%" height="100%" scrolling="auto" id="{$p.name}edit" class="form-control code {md5($p.name)}_edit"></iframe>
@@ -720,6 +721,7 @@
 			}
 		};
 
+		{literal}
 		window.input_initialize = function(root) {
 			if (window.initImageInputs) window.initImageInputs(root);
 			root.querySelectorAll('[data-input-editor]').forEach(function(editor) {
@@ -728,26 +730,52 @@
 				const source = editor.querySelector('textarea');
 				const frame = editor.querySelector('iframe');
 				const body = frame.contentDocument.body;
+				const sourceToggle = editor.querySelector('[data-editor-source-toggle]');
+				const note = editor.querySelector('[data-editor-code-protected]');
+				const toolbar = editor.querySelectorAll('.wysiwyg-toolbar button:not([data-editor-source-toggle])');
+				const visualControls = editor.querySelectorAll('.Only4Editor');
+				let sourceVisible = false;
 				body.innerHTML = source.value;
-				body.contentEditable = 'true';
+				let previewHtml = body.innerHTML;
+				const showSource = function(show) {
+					sourceVisible = show;
+					source.style.display = show ? 'block' : 'none';
+					frame.style.display = show ? 'none' : '';
+					visualControls.forEach(function(control) { control.style.display = show ? 'none' : ''; });
+				};
+				const protectCode = function() {
+					const protectedCode = /\{(?=[^\s}])|<\s*(?:script|style)(?=[\s/>])|<[a-z][^>]*\s+on[a-z][\w:-]*\s*=|<[a-z][^>]*\s+(?:href|src|action|formaction)\s*=\s*['"]?\s*javascript\s*:/i.test(source.value);
+					body.contentEditable = protectedCode ? 'false' : 'true';
+					toolbar.forEach(function(button) { button.disabled = protectedCode; });
+					note.hidden = !protectedCode;
+					if (protectedCode && !sourceVisible) showSource(true);
+				};
 				const sync = function() {
+					if (body.contentEditable !== 'true' || body.innerHTML === previewHtml) return;
 					source.value = body.innerHTML;
 					input_onmouseout(source);
 					source.dispatchEvent(new Event('input', { bubbles: true }));
 				};
 
 				body.addEventListener('input', sync);
+				source.addEventListener('input', function() {
+					previewHtml = body.innerHTML;
+					protectCode();
+				});
+				sourceToggle.addEventListener('click', function() { sourceVisible = source.style.display !== 'none'; });
 				const colors = getComputedStyle(frame);
 				Object.assign(body.style, { backgroundColor: colors.backgroundColor, color: colors.color, colorScheme: colors.colorScheme, fontFamily: colors.fontFamily, fontSize: '14px' });
 				editor.querySelectorAll('.wysiwyg-toolbar button').forEach(function(button) {
 					button.addEventListener('mousedown', function(event) { event.preventDefault(); });
 					button.addEventListener('click', function() {
-						sync();
+						if (!button.hasAttribute('data-editor-source-toggle')) sync();
 					});
 				});
+				protectCode();
 			});
 			if (root.querySelector('[data-input-editor]')) $(root).find('.resizable').resizable({ minHeight: 100, minWidth: 150 });
 		};
+		{/literal}
 
 		window.input_initializeForms = function(root) {
 

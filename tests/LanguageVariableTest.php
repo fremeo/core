@@ -119,6 +119,17 @@ class LanguageVariableTest extends TestCase {
 		$this->assertSame('Custom child', $this->render('{i18n key="title"}'));
 	}
 
+	public function testConfigurableFallbackSeparatesCompiledTemplates(): void {
+		$this->defaults('test/core', ['title' => 'Deutsch']);
+		$this->defaults('test/core', ['title' => 'English'], 'en');
+		$this->language->configure($this->smarty, [], 'FR', 'DE');
+		$id = $this->smarty->compile_id;
+		$this->assertSame('Deutsch', $this->render('{i18n key="title"}'));
+		$this->language->configure($this->smarty, [], 'FR', 'EN');
+		$this->assertNotSame($id, $this->smarty->compile_id);
+		$this->assertSame('English', $this->render('{i18n key="title"}'));
+	}
+
 	public function testInheritedTemplateUsesItsOwnModuleAndDynamicKeysFailExplicitly(): void {
 		$this->defaults('test/core', ['title' => 'Core']);
 		$this->defaults('test/other', ['title' => 'Other']);

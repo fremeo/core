@@ -859,6 +859,7 @@ class ThemeTest extends TestCase {
 	public function testRealCoreAndFrontendThemesRenderDarkModeAndTheirSettings(): void {
 		$C = new Container();
 		$C->set('Filesystem', $this->fs);
+		$C->set('LanguageCatalog', new \fremeo\core\LanguageCatalog());
 		$D = ['MODULE' => ['D' => []], 'SESSION' => []];
 		$vendor = str_replace('\\', '/', dirname(__DIR__, 3));
 		foreach (['core' => 'core', 'frontend' => 'template'] as $name => $type) {

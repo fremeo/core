@@ -88,7 +88,25 @@ if($D['R']['ModuleId']) {
 	$_tpl = $C['Template']->getExtends($D['MODULE']['D'], $D['R']['ModuleId'], $D['R']['Page']);
 	$_theme = $C['Template']->resolveTheme($_tpl['tpl']);
 	if ($_tpl['tpl']) {
-		$C['LanguageVariable']->configure($C['Smarty'], $_theme, 'DE');
+		if (in_array($_theme['Branch'] ?? '', ['admin', 'workspace', 'login'], true)) {
+			$R['BackendLanguage'] = $C['BackendLanguage']->resolve($D['SESSION']['UserId'] ?? null, $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
+			$C['LanguageVariable']->configure($C['Smarty'], $_theme, $R['BackendLanguage'], 'EN');
+		} elseif (($_theme['Branch'] ?? '') === 'frontend') {
+			$_languageProvider = $_theme['Template'];
+			$_choice = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['R']['ACTION'] ?? '') === 'frontend-language'
+				? (is_string($_POST['R']['Language'] ?? null) ? $_POST['R']['Language'] : '') : null;
+			if (isset($C[$_languageProvider]['FrontendLanguage'])) {
+				$R['Frontend'] = array_replace($R['Frontend'] ?? [], $C[$_languageProvider]['FrontendLanguage']->resolve(
+					$_SESSION, $D['SESSION']['UserId'] ?? null, $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '', $_choice
+				));
+				if ($R['Frontend']['language_error']) http_response_code(400);
+			} else {
+				$R['Frontend']['language'] = 'EN';
+			}
+			$C['LanguageVariable']->configure($C['Smarty'], $_theme, $R['Frontend']['language'], 'EN');
+		} else {
+			$C['LanguageVariable']->configure($C['Smarty'], $_theme, 'DE');
+		}
 	}
 	if (($_theme['Branch'] ?? '') === 'frontend' && !array_filter($D['MODULE']['D'], static fn ($module) => $module['INFO']['Type'] === 'template' && $module['Active'])) {
 		http_response_code(503);
@@ -103,6 +121,9 @@ if($D['R']['ModuleId']) {
 	if (!$_tpl['tpl']) return;
 	if (isset($R['BuilderPreview'])) {
 		$R['Frontend']['language'] = $C['Builder']->getPreviewLanguage();
+		if (($_theme['Branch'] ?? '') === 'frontend') {
+			$C['LanguageVariable']->configure($C['Smarty'], $_theme, $R['Frontend']['language'], 'EN');
+		}
 	}
 	$C['fremeo/core']['CData']->get_object($D,$F); #Datenbank Abfrage
 	$R['Theme'] = $C['Template']->publishTheme(

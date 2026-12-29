@@ -45,12 +45,14 @@ class BuilderAdminTest extends TestCase {
 			$this->assertStringContainsString('data-builder-region', $html);
 			$this->assertStringNotContainsString('Zur gewuenschten Seite navigieren', $html);
 			foreach (['frontend', 'admin'] as $branch) {
-				$smarty->assign('D', ['R' => ['Theme' => ['Branch' => $branch], 'Frontend' => ['language' => 'DE']]]);
+				$smarty->assign('D', ['R' => ['Theme' => ['Branch' => $branch], 'Frontend' => ['language' => 'DE'], 'BackendLanguage' => 'EN']]);
 				$html = $smarty->fetch(__DIR__ . '/../system/template/index__index.tpl');
 				if ($branch === 'frontend') {
 					$this->assertStringContainsString('data-builder-language="DE"', $html);
+					$this->assertStringContainsString('<html lang="de"', $html);
 				} else {
 					$this->assertStringNotContainsString('data-builder-language=', $html);
+					$this->assertStringContainsString('<html lang="en"', $html);
 				}
 			}
 		} finally {

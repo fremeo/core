@@ -33,10 +33,24 @@ if ($_action === 'save') {
 		$R['ComposerOutput'] = ['success' => false, 'output' => 'Bitte vorhandene Module auswaehlen. Fuer Libraries sind keine Aktionen erlaubt.'];
 	} elseif (in_array($_bulkAction, ['deactivate', 'uninstall'], true) && array_filter($_selected, static fn ($id) => $id === 'fremeo/core' || $_moduleRows[$id]['INFO']['Type'] === 'core')) {
 		$R['ComposerOutput'] = ['success' => false, 'output' => 'Core darf nicht deaktiviert oder deinstalliert werden. Bitte die Auswahl anpassen.'];
+	} elseif (in_array($_bulkAction, ['activate', 'deactivate', 'update', 'reinstall', 'uninstall'], true)
+		&& ($_blocked = array_values(array_filter($_selected, static fn ($id) => !empty($_moduleRows[$id]['AccessBlocked']))))) {
+		$R['ComposerOutput'] = ['success' => false, 'output' => 'Modulaktion nicht ausgefuehrt. Modul wird gerade deaktiviert oder wiederhergestellt: ' . implode(', ', $_blocked)];
+		$C['fremeo/core']['Logger']->warning('Modulaktion {action} wegen gesperrter Module abgelehnt: {modules}', [
+			'action' => $_bulkAction, 'modules' => implode(', ', $_blocked),
+		]);
 	} elseif ($_bulkAction === 'clear-cache') {
 		$_cacheLines = [];
 		$_cacheSuccess = true;
 		foreach ($_selected as $_moduleId) {
+			if (!empty($_moduleRows[$_moduleId]['AccessBlocked'])) {
+				$_cacheSuccess = false;
+				$_cacheLines[] = "Cache fuer $_moduleId nicht geleert: Modul wird gerade deaktiviert oder wiederhergestellt.";
+				$C['fremeo/core']['Logger']->warning('Cache fuer gesperrtes Modul {module} nicht geleert.', [
+					'module' => $_moduleId,
+				]);
+				continue;
+			}
 			// Nur den kanonischen Modulordner loeschen, niemals einen uebergebenen Pfad.
 			$_cachePath = PROJECT_ROOT . 'data_c/' . str_replace('/', '~', $_moduleId);
 			try {
@@ -54,11 +68,28 @@ if ($_action === 'save') {
 		foreach ($_selected as $_moduleId) {
 			$_update['MODULE']['D'][$_moduleId]['Active'] = $_bulkAction === 'activate' ? 1 : 0;
 		}
-		$C['fremeo/core']['CData']->set_object($_update);
+		$_statusError = null;
+		set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+			throw new \ErrorException($message, 0, $severity, $file, $line);
+		}, E_WARNING);
+		try {
+			$C['fremeo/core']['CData']->set_object($_update);
+		} catch (\ErrorException $e) {
+			$_statusError = $e->getMessage();
+		} finally {
+			restore_error_handler();
+		}
 		$C['LanguageVariable']->clearCache();
 		$_moduleState = null;
 		$C['fremeo/core']['CData']->get_object($_moduleState, $_moduleFilter);
-		$R['ComposerOutput'] = ['success' => true, 'output' => count($_selected) . ' Modulstatus gespeichert. Die Aenderung gilt ab der naechsten Anfrage.'];
+		if ($_statusError !== null) {
+			$R['ComposerOutput'] = ['success' => false, 'output' => 'Modulstatus konnte nicht vollstaendig gespeichert werden; Aenderungen koennen teilweise erfolgt sein: ' . $_statusError];
+			$C['fremeo/core']['Logger']->error('Modulstatus-Aktion {action} fuer {modules} fehlgeschlagen: {error}', [
+				'action' => $_bulkAction, 'modules' => implode(', ', $_selected), 'error' => $_statusError,
+			]);
+		} else {
+			$R['ComposerOutput'] = ['success' => true, 'output' => count($_selected) . ' Modulstatus gespeichert. Die Aenderung gilt ab der naechsten Anfrage.'];
+		}
 	} elseif (!$R['ComposerAvailable']) {
 		$R['ComposerOutput'] = ['success' => false, 'output' => \fremeo\core\PackageManager::UNAVAILABLE];
 	} else {
@@ -72,6 +103,18 @@ if (in_array($_action, ['update-module', 'reinstall-module', 'remove-module', 'u
 	&& (!$_idOk || !isset($_moduleRows[$_id]) || !in_array($_moduleRows[$_id]['INFO']['Type'], ['core', 'template', 'module'], true)
 		|| (in_array($_action, ['remove-module', 'uninstall-module'], true) && ($_id === 'fremeo/core' || $_moduleRows[$_id]['INFO']['Type'] === 'core')))) {
 	$R['ComposerOutput'] = ['success' => false, 'output' => 'Diese Aktion ist fuer das ausgewaehlte Paket nicht erlaubt. Core kann nicht deinstalliert werden; Libraries werden ueber ihre abhaengigen Module verwaltet.'];
+	$_action = null;
+}
+
+if (in_array($_action, ['update-module', 'reinstall-module', 'remove-module', 'uninstall-module'], true)
+	&& !empty($_moduleRows[$_id]['AccessBlocked'])) {
+	$R['ComposerOutput'] = ['success' => false, 'output' => 'Modulaktion nicht ausgefuehrt. Modul wird gerade deaktiviert oder wiederhergestellt: ' . $_id];
+	$C['fremeo/core']['Logger']->warning('Modulaktion {action} fuer gesperrtes Modul {module} abgelehnt.', ['action' => $_action, 'module' => $_id]);
+	$_action = null;
+}
+if ($_action === 'update-all' && array_filter($_moduleRows, static fn ($module) => !empty($module['AccessBlocked']))) {
+	$R['ComposerOutput'] = ['success' => false, 'output' => 'Update nicht ausgefuehrt: Ein Modul wird gerade deaktiviert oder wiederhergestellt.'];
+	$C['fremeo/core']['Logger']->warning('Update aller Module wegen eines gesperrten Moduls abgelehnt.');
 	$_action = null;
 }
 

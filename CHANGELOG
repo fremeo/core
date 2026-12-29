@@ -1,5 +1,55 @@
 # Changelog
 #0.0.13
++ Modul- und Template-Backups mit exklusiver Modulsperre, optionalem Vorab-Backup, Migrationen und Fehlerprotokollierung wiederherstellen.
+! Modulverwaltung verhindert Composeraktionen fuer waehrend eines Restore gesperrte Module.
++ Migrationslauf mit anschliessender Nachweiskontrolle fuer den vorbereiteten Restore ergaenzen.
++ Geprueften CData-Restore mit optionalem Vorab-Backup als vorbereitenden Core-Datenpfad ergaenzen; Verwaltung bleibt gesperrt.
+~ Testet, dass neuere oder beschaedigte Backups vor einem Restore-Aufruf abgelehnt werden.
+~ Backupplan: Template-Module einschliessen und Verhalten bei Restore-Fehlern und erneutem Versuch festhalten.
+~ Backupplan um einen minimalen Vorschlag fuer Modul-Restore und die Abgrenzung externer SQLite-Zugriffe ergaenzt.
+~ Backupplan um den optionalen begrenzten CData-Restore-Timeout ergaenzt.
+~ Backupplan um die exklusive CData-Restore-Sperre, ihre Tests und Grenzen aktualisiert; Restore in der Maske bleibt gesperrt.
+~ Backupplan um SQLite-Transaktionssperren und zu untersuchenden exklusiven Sperrmodus ergaenzt.
+~ Backupplan: weitergehende Zugriffskoordination fuer spaeter vormerken und WAL-Grenzen dokumentieren; Restore bleibt gesperrt.
+~ Integrationstest fuer gepruefte Backupkopie und CData-Wiederherstellung ergaenzt.
+~ Backupplan um die vorbereitete allgemeine CData-Wiederherstellung ergaenzt; Backupmaske bleibt gesperrt.
+~ Backup-Test fuer unterschiedliche Migrationsnachweise bei gleicher Datenbankversion ergaenzt.
+~ Backupplan: Wiederherstellung ueber die Backupverwaltung priorisieren; keine Datenbankwiederherstellung beim Modulupdate.
+! Bei Migrationssuche exakte Dateinamen vor laengeren Treffern mit gleichem Praefix bevorzugen.
+! Manuelle Cachebereinigung ueberspringt exklusiv gesperrte Module und meldet den Grund.
+! Warnungen beim Speichern des Modulstatus als Fehler mit Hinweis auf moegliche Teilaenderungen melden und protokollieren.
+! Modulstatus-Aktionen bei exklusiv gesperrten Modulen ablehnen und protokollieren.
+~ Core-Wiederherstellung in der Backupverwaltung ausdruecklich serverseitig ausschliessen.
+~ Backupplan: Core-Statuscache fuer diese Etappe als funktionsfaehig voraussetzen; bekannte Fehlergrenze dokumentiert.
+~ Backupplan um benoetigte Moduldienste bei Migrationen deaktivierter Module ergaenzt.
+~ Isolierte Backup-Pruefung kann neuere Datenbankversionen anhand der Modul-Sollversion ablehnen; Restore bleibt gesperrt.
+~ Backupplan: Moduldeaktivierung ohne Wartungsmodus; vorhandenes Entfernen des Modul-Caches isoliert getestet.
+~ Backupplan um nachgestellte Grenze der vorhandenen L1-Cache-Reparatur ergaenzt.
+~ Backupplan: abgelehnte CData-Erweiterung ausschliessen und vorhandene Cache-Funktionen fuer die weitere Umsetzung beruecksichtigen.
+~ Fehler beim Modulstatus und inkonsistenten L1-/L2-Caches mit isolierten Tests nachvollziehbar gemacht; Wiederherstellung bleibt gesperrt.
+~ Lebensdauer der vorbereiteten Modulsperre mit isoliertem Apache und wiederverwendetem Prozess getestet.
+! Historische Migrationsnachweise mit Zeitstempel-ID und passendem Dateinamen beim erneuten Migrationslauf beruecksichtigen.
+~ Backupfehler zusaetzlich im zentralen Log protokollieren; Verarbeitung je Modul im Backupplan festgehalten.
+~ Backupplan um gemeinsame sichere Modul-Deaktivierung und optionales Backup vor Wiederherstellung ergaenzt; Test fuer unveraenderte Datenbank bei gesperrtem Restore hinzugefuegt.
++ Kooperative Modulsperre vor dem Modulstart und bei direktem Backupzugriff beruecksichtigt; sichere Deaktivierung und Wiederherstellung noch nicht eingebunden.
++ Isolierte Pruefung von Backup-Pruefsumme, Archivinhalt, SQLite-Integritaet und gespeicherter Datenbankversion vorbereitet.
+~ Fehlende Datenbank-Sollversion in Modulmetadaten als Version 0 behandeln.
+~ Backupverwaltung zeigt die Datenbank-Sollversion aus Modulmetadaten und warnt bei abweichenden Backupversionen.
+~ Backupplan um Composer-Sollversion, migrationsbasierte Datenbankversionierung und Warnung bei aelteren Backups ergaenzt.
+~ Neue Modul-Datenbankbackups mit Datum vor der Modulkennung benennen; bestehende Backups bleiben verwaltbar.
++ Manuelle Modul-Datenbankbackups im Backend erstellen, anzeigen, herunterladen und loeschen.
++ Plan fuer modulbezogene Datenbank-Backups, Kompatibilitaet und schrittweise Umsetzung dokumentiert.
+! WYSIWYG schuetzt erkannten Smarty-, Skript- und CSS-Code vor Aenderungen durch die Vorschau; unveraenderte Werkzeugaktionen schreiben keinen Quelltext zurueck.
+! Quelltextansicht des Editors ueberschreibt den Inhalt beim Umschalten nicht mehr durch die HTML-Vorschau.
+~ Mehrsprachigkeitsplan: fehlende Sprach-URLs nicht auf andere Sprachen oder Parameter-URLs umleiten.
++ Gemeinsamen Vertrag fuer moduluebergreifende sprachabhaengige Linkziele bereitstellen.
++ Templateeigene Frontend-Sprachauswahl vor der Uebersetzung aufrufen; ohne Anbieter Englisch verwenden.
+~ Core-Adminnavigation, Sprachvariablenverwaltung, Modul-Store und Core-Einstellungen mit Sprachvariablen ausgeben.
++ Backend-Sprachen getrennt aktivieren und je Benutzer oder Browser auswaehlen; Englisch als Ersatzsprache.
++ Plan zur kuenftigen Backend- und Frontend-Mehrsprachigkeit dokumentiert.
++ Gemeinsamer Sprachkatalog mit ICU-Sprachnamen fuer die bestehende Sprachauswahl.
++ Zentrales PSR-3-/Monolog-Modullogging in der Core-Datenbank und Adminseite zum Anzeigen und Loeschen von Logeintraegen.
+~ CData-Mindestversion 2.18 fuer die Bereinigung des Schreibzustands nach einem Abbruch vorgesehen.
 ~ PHPUnit-Ergebnisdatei von Git ausschliessen.
 ~ Dokumentation zu Gastrechten und Tests oeffentlicher PHP-Endpunkte ergaenzt.
 ~ Tabellen-IDs standardmaessig als Kopiersymbol mit ID-Tooltip darstellen.

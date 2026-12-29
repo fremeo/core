@@ -136,6 +136,8 @@ class InputPropertyTest extends TestCase {
 		$this->assertStringNotContainsString('<script>window.untrusted', $html);
 		$this->assertStringContainsString('window.input_initialize = function(root)', $html);
 		$this->assertStringContainsString('HTML-Quelltext', $html);
+		$this->assertStringContainsString('data-editor-source-toggle', $html);
+		$this->assertStringContainsString("if (!button.hasAttribute('data-editor-source-toggle')) sync();", $html);
 	}
 
 	#[\PHPUnit\Framework\Attributes\WithoutErrorHandler]
@@ -157,7 +159,8 @@ class InputPropertyTest extends TestCase {
 		$this->assertStringNotContainsString('<iframe sandbox="allow-same-origin" style="min-height:100px;height:100%;display:;width:100%;overflow:auto;" width="100%" height="100%" scrolling="auto" id="' . $path . 'edit" class="form-control code ' . md5($path) . '_edit" onload=', $html);
 		$this->assertStringContainsString("body.addEventListener('input'", $html);
 		$this->assertStringContainsString("const body = frame.contentDocument.body;", $html);
-		$this->assertStringContainsString("body.contentEditable = 'true';", $html);
+		$this->assertStringContainsString("body.contentEditable = protectedCode ? 'false' : 'true';", $html);
+		$this->assertStringContainsString('data-editor-code-protected', $html);
 		$this->assertStringContainsString('input_onmouseout(source)', $html);
 		$this->assertStringContainsString('id="' . $path . 'edit"', $html);
 		$this->assertStringContainsString('name="' . $this->C['Security']->registerSecurityD($path) . '"', $html);

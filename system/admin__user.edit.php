@@ -24,6 +24,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && in_array($R['ACTION'] ?? nu
 	exit;
 }
 
+$enabledLanguages = $C['BackendLanguage']->getEnabled();
+$R['BackendLanguageOptions'] = array_values(array_filter(
+	$C['LanguageCatalog']->getOptions($R['BackendLanguage'] ?? 'DE'),
+	fn ($option) => in_array(explode('|', $option, 2)[0], $enabledLanguages, true)
+));
 if (($R['ACTION'] ?? null) === 'new') {
 	$D['USER']['D']['new'] = [];
 } else {

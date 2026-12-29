@@ -18,6 +18,10 @@ class AdminUserTest extends TestCase {
 		$this->db->registerPattern(require __DIR__ . '/../system/default/default.global.pattern.php');
 		$this->db->registerPattern(require __DIR__ . '/../system/default/default.pattern.php');
 		$this->C->set('CData', $this->db, 'fremeo/core');
+		$this->C->set('LanguageCatalog', new \fremeo\core\LanguageCatalog());
+		$this->C->set('BackendLanguage', new class {
+			public function getEnabled(): array { return ['DE', 'EN']; }
+		});
 	}
 
 	protected function tearDown(): void {
@@ -117,7 +121,7 @@ if (isset($argv[5])) {
 	$D = ['USER' => ['D' => [$argv[5] => ['Name' => 'Updated']]]];
 	$R = ['Id' => $argv[5], 'ACTION' => 'save'];
 } else {
-	$D = ['USER' => ['D' => ['new' => ['Name' => 'New', 'Mail' => 'new@example.test', 'Active' => 1, 'Password' => 'test-password', 'GROUP' => ['D' => ['staff' => ['Active' => 1]]]]]]];
+	$D = ['USER' => ['D' => ['new' => ['Name' => 'New', 'Mail' => 'new@example.test', 'Active' => 1, 'LanguageId' => 'EN', 'Password' => 'test-password', 'GROUP' => ['D' => ['staff' => ['Active' => 1]]]]]]];
 	$R = ['ACTION' => 'new'];
 }
 $F = [];
@@ -138,6 +142,7 @@ PHP;
 		$id = array_key_first($users);
 		$this->assertMatchesRegularExpression('/^[a-f0-9]{8}$/', (string)$id);
 		$this->assertSame('New', $users[$id]['Name']);
+		$this->assertSame('EN', $users[$id]['LanguageId']);
 		$this->assertTrue(password_verify('test-password', $users[$id]['Password']));
 		$this->assertSame('1', $users[$id]['GROUP']['D']['staff']['Active']);
 		$hash = $users[$id]['Password'];
@@ -151,6 +156,7 @@ PHP;
 		$this->assertSame(0, proc_close($process), $output);
 		$updated = $this->read()['USER']['D'][$id];
 		$this->assertSame('Updated', $updated['Name']);
+		$this->assertSame('EN', $updated['LanguageId']);
 		$this->assertSame($hash, $updated['Password']);
 		$this->assertSame('1', $updated['GROUP']['D']['staff']['Active']);
 	}

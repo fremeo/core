@@ -1,5 +1,11 @@
 <?php
 return [
+	'LOG' => [
+		'ModuleId' => ['Type' => 'text'],
+		'Level' => ['Type' => 'text'],
+		'Message' => ['Type' => 'text'],
+		'Timestamp' => ['Type' => 'number'],
+	],
 	'BUILDER' => [
 		'Active'		=> ['Type' => 'checkbox'],	#Aktiviert oder deaktiviert Builder komplett
 		'ModuleId'		=> ['Type' => 'text'],
@@ -22,6 +28,7 @@ return [
 			'Name'			=> ['Type' => 'text'],
 			'Mail'			=> ['Type' => 'text'],
 			'Password'		=> ['Type' => 'text'],
+			'LanguageId'	=> ['Type' => 'text'], #Gewählte Sprache des Benutzers
             'D' => [
                 'GROUP' => [
                     'Active'		=> ['Type' => 'checkbox'],

@@ -34,13 +34,19 @@ foreach ($D['MODULE']['D'] as $kMOD => $MOD) {
 			}
 		}
 		$valid = true;
+		if ($kMOD === 'fremeo/core' && isset($posted['backend_languages']['Value'])
+			&& !in_array('EN', array_map(static fn ($code) => strtoupper(trim($code)), explode('|', (string)$posted['backend_languages']['Value'])), true)) {
+			$valid = false;
+			$R['SettingError'][] = ['Code' => 'backend_languages'];
+		}
 		if (isset($aSetting['theme'], $posted['theme'])) {
 			$themes = $C['Template']->getThemeChoices($kMOD);
 			$themeKey = (string)$posted['theme']['Value'];
 			if (!str_contains($themeKey, ':')) $themeKey = "$kMOD:$themeKey";
-			$valid = isset($themes[$themeKey]);
-			if (!$valid) {
-				$R['SettingError'][] = "Theme-Auswahl fuer $kMOD wurde nicht gespeichert: Unbekanntes Theme.";
+			$themeValid = isset($themes[$themeKey]);
+			$valid = $valid && $themeValid;
+			if (!$themeValid) {
+				$R['SettingError'][] = ['Code' => 'theme', 'Module' => $kMOD];
 			} else {
 				$defaultTheme = (string)($aSetting['theme']['Value'] ?? 'basic');
 				if (!str_contains($defaultTheme, ':')) $defaultTheme = "$kMOD:$defaultTheme";
@@ -57,12 +63,19 @@ foreach ($D['MODULE']['D'] as $kMOD => $MOD) {
 	$C[$kMOD]['CData']->get_object($D['MODULE']['D'][$kMOD], $F);
 
 	# Eintrag einer Einstellung: Wert aus der Modul-DB, sonst Standardwert aus der Datei
-	$item = fn ($key) => [
-		'Module' => $kMOD,
-		'Key' => $key,
-		'Meta' => array_map(fn ($v) => $v instanceof Closure ? $v($C) : $v, $aSetting[$key]), # Closure in der Config (z.B. 'Options' => fn ($C) => [...]) = dynamischer Wert
-		'Value' => $key === 'theme' ? $C['Template']->getThemeSelection($kMOD)['Key'] : ($D['MODULE']['D'][$kMOD]['SETTING']['D'][$key]['Value'] ?? ($aSetting[$key]['Value'] ?? null)),
-	];
+	$item = function ($key) use ($aSetting, $kMOD, $MOD, $C, $R, $D) {
+		$meta = $aSetting[$key];
+		if (($kMOD === 'fremeo/core' && in_array($key, ['enable_languages', 'backend_languages'], true))
+			|| ($MOD['INFO']['Type'] === 'template' && $key === 'frontend_languages')) {
+			$meta['Options'] = $C['LanguageCatalog']->getOptions($R['BackendLanguage'] ?? 'EN');
+		}
+		return [
+			'Module' => $kMOD,
+			'Key' => $key,
+			'Meta' => array_map(fn ($v) => $v instanceof Closure ? $v($C) : $v, $meta),
+			'Value' => $key === 'theme' ? $C['Template']->getThemeSelection($kMOD)['Key'] : ($D['MODULE']['D'][$kMOD]['SETTING']['D'][$key]['Value'] ?? ($aSetting[$key]['Value'] ?? null)),
+		];
+	};
 
 	$assigned = [];
 	$walk = function (array $sections, &$node) use (&$walk, &$assigned, $aSetting, $item): void {

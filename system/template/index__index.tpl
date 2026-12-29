@@ -1,7 +1,7 @@
 {block name="page"}
 {if !$D.R.WorkspaceFragment|default:false}
 <!DOCTYPE html>
-<html lang="de" data-bs-theme="{$D.R.Theme.ColorScheme|default:'light'|escape}"{if ($D.R.Theme.Branch|default:'') == 'frontend'} data-builder-language="{$D.R.Frontend.language|default:'EN'|escape}"{/if}>
+<html lang="{if ($D.R.Theme.Branch|default:'') == 'frontend'}{$D.R.Frontend.language|default:'EN'|lower|escape}{else}{$D.R.BackendLanguage|default:'de'|lower|escape}{/if}" data-bs-theme="{$D.R.Theme.ColorScheme|default:'light'|escape}"{if ($D.R.Theme.Branch|default:'') == 'frontend'} data-builder-language="{$D.R.Frontend.language|default:'EN'|escape}"{/if}>
 	<head>
 		{block name="head"}
 			<base href="{SCRIPT_NAME}">

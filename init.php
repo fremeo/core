@@ -24,6 +24,8 @@ $C->set('Smarty', fn () => (new Smarty())->addPluginsDir(__DIR__ . '/system/core
 	->setCompileDir(PROJECT_ROOT . '/data_c/fremeo~core/template_c/')
 	->setCacheDir(PROJECT_ROOT . '/data_c/fremeo~core/template_cache/'));
 $C->set('Template', function () use ($C, &$D) { return new \fremeo\core\Template($C, $D); });
+$C->set('LanguageCatalog', fn () => new \fremeo\core\LanguageCatalog());
+$C->set('BackendLanguage', fn () => new \fremeo\core\BackendLanguage($C));
 $C->set('LanguageVariable', function () use ($C, &$D) { return new \fremeo\core\LanguageVariable($C, $D); });
 $C->set('Setting', function () use ($C, &$D) { return new \fremeo\core\Setting($C, $D); });
 $C->set('Builder', fn () => new \fremeo\core\Builder($C['fremeo/core']['CData']));
@@ -43,6 +45,13 @@ if(is_file(__dir__ . '/system/default/default.pattern.php') ) {
 	$C['fremeo/core']['CData']->registerPattern($Pattern);
 }
 
+$C->set('LogHandler', fn () => new \fremeo\core\LogHandler(
+	$C['fremeo/core']['CData'], PROJECT_ROOT . 'data/fremeo~core/log.lock'
+), 'fremeo/core');
+$C->set('Logger', fn () => new \Monolog\Logger('fremeo/core', [$C['fremeo/core']['LogHandler']], [
+	new \Monolog\Processor\PsrLogMessageProcessor(),
+]), 'fremeo/core');
+
 // Vor dem Modulscan kennt Setting den Pfad zur Core-Standardkonfiguration noch nicht.
 $hashInputNames = $C['Setting']->get('fremeo/core', 'security_enable_hash_input_names');
 if ($hashInputNames === null) {
@@ -58,6 +67,9 @@ if ($C['Security']->SecurityActive) {
 	$D = $_REQUEST['D'] ?? []; //Data Array
 }
 $R = $_REQUEST['R'] ?? []; //Request Array
+if (($_POST['R']['ACTION'] ?? null) === 'frontend-language') {
+	$R = array_replace_recursive((array)($_GET['R'] ?? []), (array)$_POST['R']);
+}
 
 $D['R'] = &$R;
 $D['C'] = &$C; //Klassen Instanz Array
@@ -98,10 +110,42 @@ uasort($modules, static fn ($a, $b) => ($moduleTypes[$a['INFO']['Type']] ?? 3) <
 $D['MODULE']['D'] = $modules;
 unset($modules, $moduleTypes);
 
+# Der gesonderte Restore-Request darf sein Ziel nicht selbst gemeinsam sperren
+# oder initialisieren. Die normale Seitenrechtepruefung erfolgt vorher.
+$_restoreModule = null;
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+	&& ($R['Page'] ?? '') === 'admin__module.backup'
+	&& ($R['ModuleId'] ?? '') === 'fremeo/core'
+	&& ($R['ACTION'] ?? '') === 'restore') {
+	require_once __DIR__ . '/system/index.php';
+	if (!isset($D['SESSION']['UserId'])) {
+		http_response_code(403);
+		exit('Keine Berechtigung fuer Datenbank-Backups.');
+	}
+	$_candidate = $R['BackupModule'] ?? null;
+	if (is_string($_candidate) && $_candidate !== 'fremeo/core'
+		&& in_array($D['MODULE']['D'][$_candidate]['INFO']['Type'] ?? '', ['module', 'template'], true)) {
+		$_restoreModule = $_candidate;
+	}
+	unset($_candidate);
+}
+
+# Zugriffe vor dem Lesen des Aktivstatus schuetzen, auch fuer inaktive Module,
+# deren Datenbanken die Backupverwaltung spaeter oeffnen kann.
+foreach ($D['MODULE']['D'] as $_id => &$_module) {
+	if (!in_array($_module['INFO']['Type'], ['template', 'module'], true)) continue;
+	if ($_id === $_restoreModule) continue;
+	$_lock = \fremeo\core\ModuleAccessLock::tryShared(PROJECT_ROOT . 'data/fremeo~core/module-locks', $_id);
+	$_module['AccessBlocked'] = $_lock === null;
+	if ($_lock !== null) $_lock->holdUntilRequestEnd();
+}
+unset($_module, $_lock);
+
 $_activeFilter['MODULE'] = [];
 $C['fremeo/core']['CData']->get_object($_activeModules, $_activeFilter);
 foreach ($D['MODULE']['D'] as $_id => &$_module) {
-	$_module['Active'] = $_module['INFO']['Type'] === 'core' ? 1 : (int)($_activeModules['MODULE']['D'][$_id]['Active'] ?? 1);
+	$_module['Active'] = $_module['INFO']['Type'] === 'core' ? 1
+		: (empty($_module['AccessBlocked']) ? (int)($_activeModules['MODULE']['D'][$_id]['Active'] ?? 1) : 0);
 }
 unset($_module, $_activeModules, $_activeFilter);
 $_themeModules = $C['Template']->getModuleInheritance();
@@ -109,6 +153,11 @@ foreach ($D['MODULE']['D'] as $_id => &$_module) {
 	if (in_array($_module['INFO']['Type'], ['template', 'module'], true) && !isset($_themeModules[$_id])) $_module['Active'] = 0;
 }
 unset($_module, $_themeModules);
+
+if ($_restoreModule !== null) {
+	require __DIR__ . '/system/admin__module.restore.php';
+	exit;
+}
 
 # 2. Phase: alle init.php laden 
 foreach ($D['MODULE']['D'] as $moduleDir => $info) {
@@ -119,6 +168,7 @@ foreach ($D['MODULE']['D'] as $moduleDir => $info) {
 		$_modulePath = str_replace( '/', '~', $moduleDir);
 		$C->set('CData', new \phploader\CData( [ 'DB' => ['FILENAME' => PROJECT_ROOT.'data/'.$_modulePath.'/data.db', 'FILENAME_C' => PROJECT_ROOT.'data_c/'.$_modulePath.'/data.db' ] ] ), $moduleDir);
 		$C[$moduleDir]['CData']->registerPattern($globalPattern); # Globales Pattern für alle Module registrieren
+		$C->set('Logger', fn () => $C['fremeo/core']['Logger']->withName($moduleDir), $moduleDir);
 
 		$init = $info['INFO']['ModulDir'] . '/init.php';
 		require_once $init;

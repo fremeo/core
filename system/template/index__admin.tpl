@@ -6,8 +6,10 @@
 	<nav class="navbar navbar-expand-lg bg-body-tertiary p-0 admin-topbar">
 
 	  <div class="container-fluid">
-		<button id="toggleSidebar" class="btn btn-outline-secondary btn-sm me-3" type="button" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Navigation verkleinern" title="Navigation verkleinern"><i class="fas fa-bars" aria-hidden="true"></i></button>
-		<a class="navbar-brand" href="admin"><i class="fas fa-home"></i> Start</a>
+		{capture assign="navCollapse"}{i18n key="nav_collapse"}{/capture}
+		{capture assign="navExpand"}{i18n key="nav_expand"}{/capture}
+		<button id="toggleSidebar" class="btn btn-outline-secondary btn-sm me-3" type="button" aria-controls="admin-sidebar" aria-expanded="true" aria-label="{$navCollapse|escape}" title="{$navCollapse|escape}" data-collapse-label="{$navCollapse|escape}" data-expand-label="{$navExpand|escape}"><i class="fas fa-bars" aria-hidden="true"></i></button>
+		<a class="navbar-brand" href="admin"><i class="fas fa-home"></i> {i18n key="nav_home"}</a>
 
 
 
@@ -20,7 +22,7 @@
 			{*<li><a class="dropdown-item" href="#">Profil</a></li>
 			<li><a class="dropdown-item" href="#">Einstellungen</a></li>*}
 			<li><hr class="dropdown-divider"></li>
-			<li><a class="dropdown-item" href="?R[Page]=index__login&amp;R[ModuleId]=fremeo/core&amp;R[ACTION]=logout">Logout</a></li>
+			<li><a class="dropdown-item" href="?R[Page]=index__login&amp;R[ModuleId]=fremeo/core&amp;R[ACTION]=logout">{i18n key="nav_logout"}</a></li>
 		  </ul>
 		</div>
 	  </div>
@@ -38,25 +40,27 @@
 			{/block}
 			<li class="nav-item">
 				<a class="nav-link" data-bs-toggle="collapse" href="#submenu5" aria-expanded="false">
-					<i class="fas fa-cog"></i><span> System</span>
+					<i class="fas fa-cog"></i><span> {i18n key="nav_system"}</span>
 				</a>
 				<div class="collapse ps-3" id="submenu5">
 					<ul class="nav flex-column">
 						{block name="sidebar_system"}
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__builder&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-th-large"></i> Page Builder</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__user.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-puzzle-piece"></i> Benutzer</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__user_group.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-puzzle-piece"></i> Gruppen</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__builder&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-th-large"></i> {i18n key="nav_builder"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__user.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-puzzle-piece"></i> {i18n key="nav_users"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__user_group.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-puzzle-piece"></i> {i18n key="nav_groups"}</a></li>
 						
 						
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__module.store&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-store"></i> Module Store</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__module.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-solid fa-plug"></i> Module</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__module.store&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-store"></i> {i18n key="nav_store"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__module.list&R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-solid fa-plug"></i> {i18n key="nav_modules"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__module.backup&amp;R[ModuleId]=fremeo/core#submenu5"><i class="fa-solid fa-database"></i> {i18n key="backup_navigation"}</a></li>
 
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__link.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-link"></i> Link</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__file.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-file-alt"></i> Dateien</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__link.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-link"></i> {i18n key="nav_links"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__file.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-file-alt"></i> {i18n key="nav_files"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__log.list&amp;R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-list"></i> {i18n key="log_navigation"}</a></li>
 						
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=assistant#submenu5"><i class="fas fa-parachute-box"></i> Assistent</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__setting.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-cog"></i> Einstellungen</a></li>
-						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__languagevariable.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-language"></i> Sprachvariablen</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=assistant#submenu5"><i class="fas fa-parachute-box"></i> {i18n key="nav_assistant"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__setting.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-cog"></i> {i18n key="nav_settings"}</a></li>
+						<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__languagevariable.list&R[ModuleId]=fremeo/core#submenu5"><i class="fas fa-language"></i> {i18n key="nav_languages"}</a></li>
 						{*<li class="nav-item"><a class="nav-link" href="?R[Page]=admin__link.list#submenu5"><i class="fas fa-link"></i> Link</a></li>
 						<li class="nav-item"><a class="nav-link" href="?R[Page]=file.list#submenu5"><i class="fas fa-file-alt"></i> Dateien</a></li>*}
 						{/block}

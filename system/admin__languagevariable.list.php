@@ -1,7 +1,9 @@
 <?php
 # Sprachdateien liefern Standards; die Modul-DB haelt Overrides und automatisch erfasste fehlende Schluessel.
-# Angezeigte Sprachen: Einstellung fremeo/core enable_languages, z.B. "DE|EN"
-$isos = array_values(array_unique(array_filter(array_map(fn ($i) => strtoupper(trim($i)), explode('|', (string)$C['Setting']->get('fremeo/core', 'enable_languages')))))) ?: ['DE'];
+# Bestehende Modulsprachen und zusaetzlich aktivierte Backend-Sprachen anbieten.
+$isos = array_values(array_unique(array_filter(array_map(fn ($i) => strtoupper(trim($i)), explode('|',
+	(string)$C['Setting']->get('fremeo/core', 'enable_languages') . '|' . (string)$C['Setting']->get('fremeo/core', 'backend_languages')
+))))) ?: ['DE'];
 $mods = array_filter($D['MODULE']['D'], fn ($M) => in_array($M['INFO']['Type'], ['module', 'template', 'core']) && (int)($M['Active'] ?? 1) === 1);
 
 $defaults = [];
@@ -45,5 +47,8 @@ foreach ($mods as $kMOD => $MOD) {
 	# fehlende Sprachen einer Id leer auffüllen
 	foreach ($R['LanguageRows'][$kMOD] as $id => $values) {
 		$R['LanguageRows'][$kMOD][$id] = array_replace(array_fill_keys($isos, ''), $values);
+		foreach ($isos as $iso) {
+			$R['LanguageMeta'][$kMOD][$id][$iso] ??= ['Missing' => true, 'Override' => false, 'Default' => '', 'Source' => ''];
+		}
 	}
 }

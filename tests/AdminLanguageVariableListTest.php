@@ -22,7 +22,8 @@ class AdminLanguageVariableListTest extends TestCase {
 		$this->requestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
 		$this->C = new Container();
 		$this->C->set('Setting', new class {
-			public function get(string $module, string $key): string { return 'DE|EN'; }
+			public array $values = ['enable_languages' => 'DE|EN', 'backend_languages' => 'DE|EN'];
+			public function get(string $module, string $key): string { return $this->values[$key]; }
 		});
 		$db = new CData(['DB' => ['FILENAME' => $this->tmp . '/data.db', 'FILENAME_C' => $this->tmp . '/cache.db']]);
 		$db->registerPattern(require __DIR__ . '/../system/default/default.global.pattern.php');
@@ -71,6 +72,18 @@ class AdminLanguageVariableListTest extends TestCase {
 			$this->assertSame(['fremeo/core'], array_keys($R['LanguageRows']));
 			$this->assertSame(['DE' => 'Standard', 'EN' => 'Default'], $R['LanguageRows']['fremeo/core']['title']);
 		}
+	}
+
+	public function testBackendLanguagesAreAvailableForMissingTranslations(): void {
+		$this->C['Setting']->values['backend_languages'] = 'EN|FR';
+		$result = $this->page();
+		$this->assertSame(['DE', 'EN', 'FR'], $result['LanguageIsos']);
+		$this->assertSame('', $result['LanguageRows']['fremeo/core']['title']['FR']);
+		$this->assertTrue($result['LanguageMeta']['fremeo/core']['title']['FR']['Missing']);
+		$this->page(['fremeo/core' => $this->values([
+			'FR' => ['I18N' => ['D' => ['title' => ['Value' => 'Titre']]]],
+		])], 'POST');
+		$this->assertSame('Titre', $this->page()['LanguageRows']['fremeo/core']['title']['FR']);
 	}
 
 	public function testPartialSaveAndDefaultRestoration(): void {
@@ -143,7 +156,13 @@ class AdminLanguageVariableListTest extends TestCase {
 		$security->SecurityActive = false;
 		$this->C->set('Security', $security);
 		$smarty = new \Smarty();
-		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', static fn($args) => "echo '';");
+		require_once __DIR__ . '/../system/core/smarty_plugin/compiler.i18n.php';
+		$groups = require __DIR__ . '/../system/template/language/de.php';
+		$plugin = new \Smarty_I18n('de', static function ($key) use ($groups) {
+			foreach ($groups as $texts) if (array_key_exists($key, $texts)) return $texts[$key];
+			throw new \RuntimeException("Unbekannter Sprachschluessel: $key");
+		});
+		$smarty->registerPlugin(\Smarty::PLUGIN_COMPILER, 'i18n', [$plugin, 'compile']);
 		$smarty->setTemplateDir(__DIR__ . '/../system/template');
 		$smarty->setCompileDir($this->tmp);
 		$smarty->error_reporting = E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED;

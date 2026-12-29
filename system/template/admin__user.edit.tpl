@@ -10,6 +10,7 @@
 					<tr><th scope="row">{i18n key="user_active"}</th><td>{input p=['name' => "D[USER][D][{$kUSR}][Active]", 'type' => 'checkbox', 'value' => $USR.Active|default:0]}</td></tr>
 					<tr><th scope="row">{i18n key="user_name"}</th><td>{input p=['name' => "D[USER][D][{$kUSR}][Name]", 'type' => 'text', 'value' => $USR.Name|default:''|escape]}</td></tr>
 					<tr><th scope="row">{i18n key="user_mail"}</th><td>{input p=['name' => "D[USER][D][{$kUSR}][Mail]", 'type' => 'text', 'value' => $USR.Mail|default:''|escape]}</td></tr>
+					<tr><th scope="row">{i18n key="user_language"}</th><td>{input p=['name' => "D[USER][D][{$kUSR}][LanguageId]", 'type' => 'select', 'option' => $D.R.BackendLanguageOptions, 'value' => $USR.LanguageId|default:'']}</td></tr>
 					<tr><th scope="row">{i18n key="user_password"}</th><td>{input p=['name' => "D[USER][D][{$kUSR}][Password]", 'type' => 'password']}</td></tr>
 					<tr>
 						<th scope="row">{i18n key="user_groups"}</th>
