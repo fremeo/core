@@ -24,33 +24,22 @@ if ($befehl === 'migration') {
     echo "----------------------------------------\n";
     echo "Ziel-Bereich: " . $target . "\n";
  
-    include_once __DIR__ . '/system/core/Migrations.php'; // Hier können Sie Ihre bestehende Migrationslogik einbinden
-    
-	
 	if ($target === '*') {
         echo "-> Führe Migration für ALLE Module aus...\n";
-        // Hier rufen Sie die Logik für alle Module auf
 		foreach ($D['MODULE']['D'] as $kModule => $Module) {
 			if( $C[$kModule]['CData']??false ) {
 				$Migrations = new fremeo\core\Migrations($kModule, $D);
 				echo "-> Führe Migration für Modul [" . $kModule . "] aus...\n";
-				$_mig = $Migrations->getMigrations();
-				
-				foreach($_mig as $mig) {
-					if($Migrations->runMigrationUp($mig) ) {
-						echo "-> Migration [" . $mig . "] erfolgreich ausgeführt.\n";
-					}
+				foreach ($Migrations->runPending() as $migration) {
+					echo "-> Migration [" . $migration . "] erfolgreich ausgeführt.\n";
 				}
 			}
 		}
     } else if (($D['MODULE']['D'][$target] ?? null) && ($D['MODULE']['D'][$target]['Active'] ?? 0) == 1) {
 		$Migrations = new fremeo\core\Migrations($target, $D);
         echo "-> Führe Migration NUR für das Modul [" . $target . "] aus...\n";
-        // Hier rufen Sie die Logik für das spezifische Modul auf
-        $_mig = $Migrations->getMigrations();
-        foreach($_mig as $mig) {
-            echo "-> Führe Migration [" . $mig . "] aus...\n";
-            $Migrations->runMigrationUp($mig);
+        foreach ($Migrations->runPending() as $migration) {
+            echo "-> Migration [" . $migration . "] erfolgreich ausgeführt.\n";
         }
     } else {
         echo "Fehler: Das angegebene Modul [" . $target . "] existiert nicht oder ist nicht aktiv.\n";

@@ -7,26 +7,34 @@ namespace fremeo\core;
  * Die Klasse verwendet die CData-Komponente, um den Status der Migrationen in der Datenbank zu speichern und sicherzustellen, dass Migrationen nicht mehrfach ausgeführt werden.
  */
 class Migrations {
-    function __construct($ModuleId, &$D) {
+    private string $ModuleId;
+    private array $D;
+    private Container $C;
+    private \phploader\CData $CData;
+
+    public function __construct(string $ModuleId, &$D) {
         $this->ModuleId = $ModuleId;
 		$this->D = &$D;
 		$this->C = $D['C'];
 		$this->CData = $this->C[$ModuleId]['CData'];
     }
 
+	private function migrationPath(): string {
+		return "system/vendor/{$this->ModuleId}/system/migration";
+	}
+
 	/**
 	 * Gibt eine Liste aller Migrationsdateien im Migrationsverzeichnis des Moduls zurück.
 	 * @return array Eine Liste der Migrationsdateien ohne Dateiendung.
 	 */
-	function getMigrations() {
-		$migrationPath = "system/vendor/{$this->ModuleId}/system/migration";
+	public function getMigrations(): array {
+		$migrationPath = $this->migrationPath();
 		$migrations = [];
 		if (is_dir($migrationPath)) {
-			foreach (scandir($migrationPath) as $file) {
-				if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
-					$migrations[] = pathinfo($file, PATHINFO_FILENAME);
-				}
+			foreach (glob($migrationPath . '/*.php') ?: [] as $file) {
+				$migrations[] = pathinfo($file, PATHINFO_FILENAME);
 			}
+			sort($migrations, SORT_STRING);
 		}
 		return $migrations;
 	}
@@ -37,22 +45,23 @@ class Migrations {
 	 * @param string $migrationId Die Migrations-ID, die im Dateinamen der Migrationsdatei enthalten ist.
 	 * @return string|null Der vollständige Dateiname der Migrationsdatei oder null, wenn keine Datei gefunden wurde.
 	 */
-	function findMigrationFile($migrationId) {
-		$migrationPath = "system/vendor/{$this->ModuleId}/system/migration";
+	public function findMigrationFile(string $migrationId): ?string {
+		$migrationPath = $this->migrationPath();
 		if (is_dir($migrationPath)) {
 			$exactFile = $migrationId . '.php';
 			if (basename($exactFile) === $exactFile && is_file($migrationPath . '/' . $exactFile)) return $exactFile;
-			foreach (scandir($migrationPath) as $file) {
-				if (pathinfo($file, PATHINFO_EXTENSION) === 'php' && strpos($file, $migrationId) === 0) {
-					return $file;
-				}
+			$matches = glob($migrationPath . '/' . $migrationId . '_*.php') ?: [];
+			sort($matches, SORT_STRING);
+			if ($matches) return basename($matches[0]);
+			foreach (glob($migrationPath . '/' . $migrationId . '*.php') ?: [] as $file) {
+				return basename($file);
 			}
 		}
 		return null;
 	}
 
-	function runMigrationUp($migrationId) {
-		$migrationPath = "system/vendor/{$this->ModuleId}/system/migration/";
+	public function runMigrationUp(string $migrationId): bool {
+		$migrationPath = $this->migrationPath() . '/';
 		$migrationFile = $this->findMigrationFile($migrationId);
 		if (!$this->isMigrationRecorded($migrationId, $migrationFile)) {
 			if ($migrationFile && file_exists($migrationPath.$migrationFile)) {
@@ -86,7 +95,7 @@ class Migrations {
 	}
 
 	/** Fuehrt offene Migrationen aus und verlangt einen gespeicherten Nachweis. */
-	function runPending(): array {
+	public function runPending(): array {
 		$executed = [];
 		foreach ($this->getMigrations() as $migrationId) {
 			if ($this->runMigrationUp($migrationId)) $executed[] = $migrationId;
@@ -97,24 +106,20 @@ class Migrations {
 		return $executed;
 	}
 
-	function runMigrationDown($migrationId) {
-		$migrationPath = $this->findMigrationFile($migrationId);
-		#Überprüfe ob die Migration bereits in der Datenbank gespeichert ist, wenn ja, dann zurücksetzen.
+	public function runMigrationDown(string $migrationId): bool {
+		$migrationFile = $this->findMigrationFile($migrationId);
 		$f['MIGRATION']['W'][0]['Id'] = [$migrationId];
 		$this->CData->get_object($_d, $f);
 		if (!empty($_d['MIGRATION']['D'][$migrationId])) {
-
-			if (file_exists($migrationPath)) {
-				require_once $migrationPath;
-				if (class_exists('Migration')) {
-					$migration = new Migration($this->C);
-					if (method_exists($migration, 'down')) {
-						$migration->down();
-						// Löschen aus der Datenbank
-						$d['MIGRATION']['D'][$migrationId] = '__DELETE__';
-						$this->CData->set_object($d);
-						return true;
-					}
+			$migrationPath = $this->migrationPath() . '/' . $migrationFile;
+			if ($migrationFile && is_file($migrationPath)) {
+				$D = &$this->D;
+				$migration = require $migrationPath;
+				if (is_object($migration) && method_exists($migration, 'down')) {
+					$migration->down();
+					$d['MIGRATION']['D'][$migrationId] = '__DELETE__';
+					$this->CData->set_object($d);
+					return true;
 				}
 			}
 		}

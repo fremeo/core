@@ -1,5 +1,15 @@
 {block name="inner_body"}
 	<style>
+		#builder-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+		#builder-layout { flex: 1 1 0; flex-wrap: nowrap; min-height: 0; margin-left: 0; margin-right: 0; }
+		#builder-library { min-height: 0; overflow-y: auto; }
+		#builder-viewport { min-height: 0; }
+		#builder-preview { display: block; height: 100%; }
+		@media (max-width: 991.98px) {
+			#builder-layout { flex-direction: column; }
+			#builder-library { flex: 0 1 auto; max-height: 35%; }
+			#builder-viewport { flex: 1 1 0; }
+		}
 		#builder-dialog { width: min(620px, 94vw); max-height: 85vh; padding: 0; overflow: hidden; }
 		#builder-options-form { display: flex; flex-direction: column; max-height: calc(85vh - 2px); }
 		#builder-dialog header, #builder-dialog footer { flex-shrink: 0; padding: 8px 12px; background: var(--bs-tertiary-bg, #eee); }
@@ -11,6 +21,7 @@
 		#builder-dialog-tabs { flex-shrink: 0; padding: 6px 12px 0; }
 		#builder-dialog-content { overflow-y: auto; min-height: 0; padding: 12px; font-size: .85rem; }
 	</style>
+	<div id="builder-page">
 	<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
 		<h1 class="h4 mb-0">Page Builder</h1>
 		<div class="d-flex gap-2" role="toolbar" aria-label="Page Builder">
@@ -25,7 +36,7 @@
 	</div>
 	<p id="builder-preview-status" class="small text-body-secondary" role="status" hidden></p>
 	{foreach $D.R.BuilderView.Errors as $error}<div class="alert alert-danger" role="alert">{$error|escape}</div>{/foreach}
-	<div class="row g-3">
+	<div id="builder-layout" class="row g-3">
 		<aside id="builder-library" class="col-lg-3" hidden>
 			<div class="bg-body-tertiary border rounded p-3">
 				<h2 class="h6">Bereiche</h2>
@@ -67,8 +78,9 @@
 			</dialog>
 		</aside>
 		<div id="builder-viewport" class="col-12">
-			<iframe id="builder-preview" title="Builder-Seitenvorschau" src="{$D.R.BuilderView.PreviewUrl|escape}" class="w-100 border rounded" style="height: 70vh;" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
+			<iframe id="builder-preview" title="Builder-Seitenvorschau" src="{$D.R.BuilderView.PreviewUrl|escape}" class="w-100 border rounded" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
 		</div>
+	</div>
 	</div>
 	{include file="./builder/forms.tpl"}
 {/block}

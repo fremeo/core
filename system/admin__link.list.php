@@ -51,7 +51,6 @@ if(!empty($D['MODULE']['D'])) {
 		$R['LinkCounts'][$kMOD] = count($D['MODULE']['D'][$kMOD]['LINK']['D'] ?? []);
 	}
 }
-#print_r($D['MODULE']['D']['fremeo/page']);
 #$C['fremeo/page']['CData']->get_object($D,$F);
 /*
 $Dd['LINK']['D']['35ccf52f'] = [

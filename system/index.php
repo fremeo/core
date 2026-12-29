@@ -53,14 +53,12 @@ function check_user_page_right($userId, $page, &$C)
 	if(!isset($d['USER']['D'])) {
 		return false;
 	}
-	##print_r($d['USER']['D']);
 	$user_right = [];
 	foreach((array)$d['USER']['D'] AS $kUSR => $USR) {
 		foreach($USR['GROUP']['D']??[] AS $kUG => $UG ) {
 			$user_right = array_replace_recursive((array)$user_right, (array)($d['USER_GROUP']['D'][ $kUG ]['PAGE']['D']??[]));
 		}
 	}
-##print_R($user_right);exit;
     // Basisname extrahieren:
     // "admin__user.list" → "admin"
     // "frontend__page"   → "frontend"

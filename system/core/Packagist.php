@@ -118,16 +118,4 @@ class Packagist
 			'type' => $meta['package']['type'] ?? ''
         ];
     }
-	
-	private function getPackageType(string $package): string
-{
-    // Detail-Endpoint liefert den Typ
-    $metaUrl = 'https://packagist.org/packages/' . $package . '.json';
-    $meta = $this->fetchJson($metaUrl);
-
-    if (isset($meta['package']['type'])) {
-        return $meta['package']['type'];
-    }
-    return '';
-}
 }

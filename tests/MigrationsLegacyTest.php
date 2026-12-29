@@ -86,6 +86,18 @@ class MigrationsLegacyTest extends TestCase {
 		$this->assertSame(1, $GLOBALS['migration_runs']);
 	}
 
+	public function testRunMigrationDownRollsBackAndRemovesRecord(): void {
+		$directory = $this->tmp . '/system/vendor/test/module/system/migration';
+		file_put_contents($directory . '/20260221000000_down.php',
+			'<?php return new class { function up() { $GLOBALS["migration_runs"]++; } function down() { $GLOBALS["migration_runs"] -= 1; } };');
+		$migrations = new Migrations('test/module', $this->data);
+		$this->assertTrue($migrations->runMigrationUp('20260221000000_down'));
+		$this->assertSame(1, $GLOBALS['migration_runs']);
+		$this->assertTrue($migrations->runMigrationDown('20260221000000_down'));
+		$this->assertSame(0, $GLOBALS['migration_runs']);
+		$this->assertFalse($migrations->runMigrationDown('20260221000000_down'));
+	}
+
 	public function testRunPendingReportsMissingUpMethod(): void {
 		$directory = $this->tmp . '/system/vendor/test/module/system/migration';
 		file_put_contents($directory . '/20260220000000_incomplete.php', '<?php return new class {};');

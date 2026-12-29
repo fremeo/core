@@ -1,5 +1,9 @@
 # Changelog
 #0.0.13
+~ Changelog-Richtlinie um die verbindliche Pruefung des veroeffentlichten Modul-Tags ergaenzt.
++ Migrationen verwenden einen gemeinsamen Lauf- und Rollbackpfad.
+~ Wiederholte und ungenutzte Core-Hilfen entfernt.
+! Die Page-Builder-Vorschau nutzt die verfuegbare Hoehe bis zum unteren Rand des Admin-Inhaltsbereichs.
 + Modul- und Template-Backups mit exklusiver Modulsperre, optionalem Vorab-Backup, Migrationen und Fehlerprotokollierung wiederherstellen.
 ! Modulverwaltung verhindert Composeraktionen fuer waehrend eines Restore gesperrte Module.
 + Migrationslauf mit anschliessender Nachweiskontrolle fuer den vorbereiteten Restore ergaenzen.

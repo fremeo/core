@@ -174,6 +174,8 @@ Einfuegeziele, sobald Inhalte vorhanden sind.
 Die Vorschau verwendet ein iframe. Der Einstieg laedt automatisch die normale
 Frontend-Startseite ohne Modul-, Routen- oder Sprachauswahl. Zunaechst ist die
 Seite normal bedienbar; Links bestimmen die spaeter zu bearbeitende Seite.
+Das iframe nutzt die verbleibende Hoehe des Admin-Inhaltsbereichs; bei sichtbarer
+Komponentenbibliothek bleibt diese bei Bedarf eigenstaendig scrollbar.
 Eine Werkzeugleiste oberhalb enthaelt Edit, Abbrechen und Speichern. Erst Edit
 aktiviert die autorisierte Entwurfsvorschau fuer die aktuelle Seite und deren
 Sprache. Abbrechen verwirft seit dem letzten Speichern nur die lokalen Aenderungen

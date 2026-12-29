@@ -28,6 +28,9 @@ class BuilderAdminTest extends TestCase {
 			}]]);
 			$html = $smarty->fetch(__DIR__ . '/../system/template/admin__builder.tpl');
 			$this->assertStringContainsString('title="Builder-Seitenvorschau"', $html);
+			$this->assertStringContainsString('#builder-layout { flex: 1 1 0; flex-wrap: nowrap;', $html);
+			$this->assertStringContainsString('#builder-preview { display: block; height: 100%; }', $html);
+			$this->assertStringNotContainsString('height: 70vh;', $html);
 			$this->assertStringContainsString('src="' . SCRIPT_NAME . '"', $html);
 			$this->assertStringContainsString('sandbox="allow-same-origin allow-scripts allow-forms"', $html);
 			$this->assertStringNotContainsString('name="R[BuilderTarget]', $html);
